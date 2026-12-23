@@ -1,6 +1,8 @@
 import { transcribe } from "@blablascreen/ai-core";
 import { answer, readLanguage, readText } from "../../../src/server/ai";
 
+export { preflight as OPTIONS } from "../../../src/server/ai";
+
 /** Form fields: `audio` (a complete file), `language` and an optional `context`. */
 export function POST(request: Request) {
   return answer(request, async (keys) => {
