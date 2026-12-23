@@ -21,16 +21,33 @@ API keys stay on the server. The extension must call the web app's API routes, n
 
 No paid API is used.
 
-| Need                              | French                        | Malagasy                                                  |
-| --------------------------------- | ----------------------------- | --------------------------------------------------------- |
-| Speech to text                    | Groq `whisper-large-v3-turbo` | Gemini `gemini-3.5-flash-lite`                            |
-| Live summary and keywords         | Groq `openai/gpt-oss-120b`    | Groq `openai/gpt-oss-120b`                                |
-| Keywords to sentences             | Groq `openai/gpt-oss-20b`     | Gemini `gemini-3.5-flash-lite`                            |
-| Fallback for summaries, sentences | Gemini                        | Gemini for summaries, Groq for sentences                  |
-| Text to speech, in the browser    | `window.speechSynthesis`      | `darioooooo0o/malagasy-tts-mgvoca` (ONNX, runtime to add) |
+| Need                              | French                        | Malagasy                                                     |
+| --------------------------------- | ----------------------------- | ------------------------------------------------------------ |
+| Speech to text                    | Groq `whisper-large-v3-turbo` | Gemini `gemini-3.5-flash-lite`                               |
+| Live summary and keywords         | Groq `openai/gpt-oss-120b`    | Groq `openai/gpt-oss-120b`                                   |
+| Keywords to sentences             | Groq `openai/gpt-oss-20b`     | Gemini `gemini-3.5-flash-lite`                               |
+| Fallback for summaries, sentences | Gemini                        | Gemini for summaries, Groq for sentences                     |
+| Text to speech, in the browser    | `window.speechSynthesis`      | `darioooooo0o/malagasy-tts-mgvoca` (ONNX, `onnxruntime-web`) |
 
 Free tiers are small and change often. In December 2026 Groq allows 100 requests a day per model
 for each organization: see its [rate limits](https://console.groq.com/docs/rate-limits).
+
+## Web app
+
+| Page        | Role                                                                             |
+| ----------- | -------------------------------------------------------------------------------- |
+| `/`         | Live captions, live summary, and keywords turned into a sentence spoken aloud    |
+| `/sessions` | Saved sessions: search, export to `.md` or `.txt`                                |
+| `/phrases`  | Ready-made and custom phrases, spoken in one tap                                 |
+| `/settings` | Caption size, dark mode, speech rate, the user's own API keys and privacy notice |
+
+French captions come at once from the browser's speech recognition. On a computer, each 25 seconds
+of speech also goes to Groq, whose text replaces the live one. Phones cannot do both at the same
+time, so they keep the browser's text. Malagasy goes to Gemini in overlapping 4-second chunks.
+Silent chunks are never sent. Sessions, phrases and settings stay in the browser.
+
+The API routes have no rate limit or sign-in: add one before a public deployment, or anyone can
+spend the server's quota.
 
 ## Getting started
 
