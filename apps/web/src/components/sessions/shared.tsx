@@ -1,7 +1,6 @@
 "use client";
 
-import { splitMatches, toMarkdown } from "../../lib/session-text";
-import type { Session } from "../../lib/storage";
+import { type Session, splitMatches, toMarkdown } from "@blablascreen/ai-core";
 import { Icon } from "../Icon";
 import { NeoButton } from "../neo";
 

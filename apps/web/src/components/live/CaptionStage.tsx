@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { formatTime } from "../../lib/session-text";
-import { toDate } from "../../lib/transcript";
+import { formatTime, toDate } from "@blablascreen/ai-core";
 import { typeset } from "../../lib/typography";
 import { Icon } from "../Icon";
 import { NeoButton } from "../neo";

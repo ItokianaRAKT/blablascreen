@@ -1,4 +1,4 @@
-import type { Language } from "@blablascreen/ai-core";
+import type { Language } from "../types";
 
 /** A stretch of speech. Its text may be replaced by a better one, under the same id. */
 export interface Segment {
@@ -6,7 +6,7 @@ export interface Segment {
   /** "me" is the user, through the app's voice. */
   speaker: "me" | "other";
   language: Language;
-  /** On the clock of performance.now(). Segments are kept in this order. */
+  /** In milliseconds, on one clock for the whole list. Segments are kept in this order. */
   startedAt: number;
   text: string;
   /** How long it took to say. */
@@ -57,15 +57,24 @@ export function dropRepeated(previous: string, text: string): string {
   return text;
 }
 
+/** The segments that hold words, without those that repeat the end of the previous one. */
+export function withoutRepeats(segments: Segment[]): Segment[] {
+  const clean: Segment[] = [];
+  let previous = "";
+  for (const segment of segments) {
+    const text = segment.overlaps ? dropRepeated(previous, segment.text) : segment.text;
+    if (!text) continue;
+    // A reply is not in the recordings, so nothing repeats it.
+    previous = segment.speaker === "me" ? "" : segment.text;
+    clean.push({ ...segment, text });
+  }
+  return clean;
+}
+
 /** Groups short segments into bubbles that are comfortable to read. */
 export function toBubbles(segments: Segment[]): Bubble[] {
   const bubbles: (Bubble & { seconds: number })[] = [];
-  let previous = "";
-  for (const { id, speaker, startedAt, text: raw, seconds, overlaps, isFinal } of segments) {
-    const text = overlaps ? dropRepeated(previous, raw) : raw;
-    if (!text) continue;
-    // A reply is not in the recordings, so nothing repeats it.
-    previous = speaker === "me" ? "" : raw;
+  for (const { id, speaker, startedAt, text, seconds, isFinal } of withoutRepeats(segments)) {
     const last = bubbles.at(-1);
     if (
       last?.speaker === "other" &&

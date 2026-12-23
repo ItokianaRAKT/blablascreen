@@ -1,13 +1,13 @@
 import {
+  type Language,
   MALAGASY_TTS_MODEL,
+  type MuteSwitch,
   speakFrench,
   synthesizeMalagasy,
   toMgvocaTokens,
-  type Language,
 } from "@blablascreen/ai-core";
 import type { InferenceSession } from "onnxruntime-web/wasm";
 import { useRef, useState } from "react";
-import type { MuteSwitch } from "./mute";
 import { getSettings } from "./settings";
 
 // Pinned, because the token ids must match this exact model.

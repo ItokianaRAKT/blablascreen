@@ -1,4 +1,4 @@
-import type { Message, Session } from "./storage";
+import type { Message, Session } from "./session";
 
 const DAY_MS = 86_400_000;
 

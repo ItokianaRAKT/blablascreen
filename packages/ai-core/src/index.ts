@@ -1,4 +1,11 @@
 export { buildPhrases, type BuildPhrasesInput } from "./aac/phrase-builder";
+export { MuteSwitch } from "./audio/mute";
+export { recordChunks, type RecorderOptions } from "./audio/recorder";
+export { ApiError, createClient, explain } from "./client";
+export type { Message, Session } from "./conversation/session";
+export * from "./conversation/session-text";
+export { toSrt } from "./conversation/srt";
+export * from "./conversation/transcript";
 export { cleanTranscript, normalizeMalagasy, toMalagasySpeech } from "./malagasy/normalizer";
 export {
   createAiKeys,

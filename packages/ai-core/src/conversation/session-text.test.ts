@@ -8,7 +8,7 @@ import {
   toMarkdown,
   toPlainText,
 } from "./session-text";
-import { upgradeSession, type Session } from "./storage";
+import type { Session } from "./session";
 
 const at = (day: number, hour: number, minute = 0) =>
   new Date(2026, 11, day, hour, minute).getTime();
@@ -80,28 +80,4 @@ it("filters by language and word, and sorts", () => {
   expect(ids({ language: "mg" })).toBe("2");
   expect(ids({ query: "BANQUE" })).toBe("2");
   expect(ids({ query: "ordonnance", language: "fr" })).toBe("12");
-});
-
-it("reads sessions saved by the first version", () => {
-  const old = {
-    id: "1",
-    createdAt: 5,
-    language: "mg" as const,
-    transcript: "Salama\nMoi : Misaotra",
-    bullets: [],
-    keywords: ["a"],
-  };
-  expect(upgradeSession(old)).toEqual({
-    id: "1",
-    createdAt: 5,
-    languages: ["mg"],
-    title: "",
-    messages: [
-      { speaker: "other", text: "Salama" },
-      { speaker: "me", text: "Misaotra" },
-    ],
-    bullets: [],
-    keywords: ["a"],
-  });
-  expect(upgradeSession(session)).toBe(session);
 });

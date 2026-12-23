@@ -2,8 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { formatDate, titleOf } from "../../lib/session-text";
-import { deleteSession, listSessions, type Session } from "../../lib/storage";
+import { formatDate, type Session, titleOf } from "@blablascreen/ai-core";
+import { deleteSession, listSessions } from "../../lib/storage";
 import { SessionDetail } from "./SessionDetail";
 import { SessionList } from "./SessionList";
 

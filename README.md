@@ -57,7 +57,9 @@ Requires Node.js 22 or later and pnpm 9.
 ```sh
 pnpm install
 cp .env.example apps/web/.env.local   # then fill in the keys
-pnpm --filter @blablascreen/web dev   # http://localhost:3000, health check at /api/health
+pnpm dev:web   # http://localhost:3000, health check at /api/health
+pnpm dev:ext   # rebuilds apps/extension/dist on each change
+pnpm dev       # both
 ```
 
 To load the extension, run `pnpm --filter @blablascreen/extension build`, open

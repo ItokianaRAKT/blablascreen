@@ -1,6 +1,20 @@
 "use client";
 
-import type { LiveSummary } from "@blablascreen/ai-core";
+import {
+  countWords,
+  explain,
+  heardBefore,
+  lastSeconds,
+  type LiveSummary,
+  MuteSwitch,
+  newReply,
+  type Segment,
+  toBubbles,
+  toDate,
+  totalSeconds,
+  toText,
+  upsert,
+} from "@blablascreen/ai-core";
 import {
   createContext,
   use,
@@ -11,24 +25,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { explain, summarize } from "../../lib/api";
+import { summarize } from "../../lib/api";
 import { startCaptions } from "../../lib/captions";
-import { MuteSwitch } from "../../lib/mute";
 import { useSettings } from "../../lib/settings";
 import { useSpeech } from "../../lib/speech";
 import { keepStorage, saveSession } from "../../lib/storage";
-import {
-  countWords,
-  heardBefore,
-  lastSeconds,
-  newReply,
-  toBubbles,
-  toDate,
-  toText,
-  totalSeconds,
-  upsert,
-  type Segment,
-} from "../../lib/transcript";
 
 // Groq's free tier allows 100 summaries a day.
 const SUMMARY_EVERY_MS = 60_000;
