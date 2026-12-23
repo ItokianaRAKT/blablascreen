@@ -25,6 +25,13 @@
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-display: var(--font-grotesk), system-ui, sans-serif;
   --shadow-neo: 3px 3px 0px var(--ink);
+  --animate-caption: caption 200ms ease-out;
+
+  @keyframes caption {
+    from {
+      opacity: 0.4;
+    }
+  }
 }
 
 @layer base {
