@@ -5,7 +5,7 @@
   "description": "Sous-titres en direct pour les onglets, en français et en malgache.",
   "minimum_chrome_version": "116",
   "icons": { "128": "icon-128.png" },
-  "permissions": ["sidePanel", "tabCapture", "activeTab", "storage", "offscreen"],
+  "permissions": ["sidePanel", "tabCapture", "activeTab", "scripting", "storage", "offscreen"],
   "host_permissions": ["http://localhost:3000/*"],
   "optional_host_permissions": ["https://*/*", "http://localhost/*"],
   "action": { "default_title": "Ouvrir BlaBlaScreen", "default_icon": "icon-128.png" },
