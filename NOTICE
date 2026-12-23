@@ -19,6 +19,3 @@ app downloads the mg-voca voice when a user first speaks Malagasy. Its notice as
   Malagasy voices trained on the Afrivoice Malagasy dataset by Digital Umuganda (CC BY 4.0), with
   modifications (resampling, filtering, alignment, machine-labelled transcripts). Text-to-speech
   based on tiny-voca (Apache-2.0).
-
-The web app serves icons from Papicons (https://github.com/PapillonApp/Papicons), under the MIT
-License, Copyright (c) 2025 Association Papillon.
