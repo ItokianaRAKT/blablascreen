@@ -1,0 +1,88 @@
+/** A stretch of speech. Its text may be replaced by a better one, under the same id. */
+export interface Segment {
+  id: string;
+  text: string;
+  /** How long it took to say. */
+  seconds: number;
+  /** The audio starts before the end of the previous one, so words may be repeated. */
+  overlaps: boolean;
+  /** False while a better text is expected. */
+  isFinal: boolean;
+}
+
+export interface Bubble {
+  id: string;
+  text: string;
+  isFinal: boolean;
+}
+
+const BUBBLE_SECONDS = 24;
+const MAX_REPEATED_WORDS = 6;
+
+/** Replaces the segment with the same id where it stands, or adds it at the end. */
+export function upsert(segments: Segment[], segment: Segment): Segment[] {
+  return segments.some(({ id }) => id === segment.id)
+    ? segments.map((other) => (other.id === segment.id ? segment : other))
+    : [...segments, segment];
+}
+
+const words = (text: string) => text.split(/\s+/).filter(Boolean);
+const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * Removes from `text` the first words that repeat the end of `previous`.
+ * shortcut: a word cut in half at the edge does not match and shows twice; compare letters instead
+ * if real Malagasy recordings show it often.
+ */
+export function dropRepeated(previous: string, text: string): string {
+  const before = words(previous).slice(-MAX_REPEATED_WORDS).map(bare);
+  const after = words(text);
+  const start = after.slice(0, MAX_REPEATED_WORDS).map(bare);
+  for (let count = Math.min(before.length, start.length); count > 0; count--) {
+    if (before.slice(-count).join(" ") === start.slice(0, count).join(" ")) {
+      return after.slice(count).join(" ");
+    }
+  }
+  return text;
+}
+
+/** Groups short segments into bubbles that are comfortable to read. */
+export function toBubbles(segments: Segment[]): Bubble[] {
+  const bubbles: (Bubble & { seconds: number })[] = [];
+  let previous = "";
+  for (const { id, text: raw, seconds, overlaps, isFinal } of segments) {
+    const text = overlaps ? dropRepeated(previous, raw) : raw;
+    if (!text) continue;
+    previous = raw;
+    const last = bubbles.at(-1);
+    if (last && last.seconds + seconds <= BUBBLE_SECONDS) {
+      last.text += ` ${text}`;
+      last.seconds += seconds;
+      last.isFinal &&= isFinal;
+    } else bubbles.push({ id, text, seconds, isFinal });
+  }
+  return bubbles;
+}
+
+export const toText = (segments: Segment[]) =>
+  toBubbles(segments)
+    .map(({ text }) => text)
+    .join("\n");
+
+export const countWords = (text: string) => words(text).length;
+
+export const totalSeconds = (segments: Segment[]) =>
+  segments.reduce((total, { text, seconds }) => total + (text ? seconds : 0), 0);
+
+/** The last segments that fit in `seconds` of speech. */
+export function lastSeconds(segments: Segment[], seconds: number): Segment[] {
+  let left = seconds;
+  const start = segments.findLastIndex((segment) => (left -= segment.seconds) <= 0);
+  return segments.slice(Math.max(start, 0));
+}
+
+/** The segments that come before the one with this id. */
+export function before(segments: Segment[], id: string): Segment[] {
+  const index = segments.findIndex((segment) => segment.id === id);
+  return index < 0 ? segments : segments.slice(0, index);
+}
