@@ -6,6 +6,7 @@ export {
   ProviderError,
   type AiKeys,
 } from "./providers/key-rotator";
+export { toMgvocaTokens } from "./tts/mgvoca";
 export { transcribe, type TranscribeInput } from "./stt/transcriber";
 export { summarizeLive, type LiveSummary, type SummarizeInput } from "./summary/live-summarizer";
 export {
