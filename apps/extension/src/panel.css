@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/space-grotesk";
+@import "@blablascreen/ui/theme.css";
+@source "../../../packages/ui/src";
+
+:root {
+  --font-jakarta: "Plus Jakarta Sans Variable";
+  --font-grotesk: "Space Grotesk Variable";
+}
+
+/* Outside the layers, because Chrome gives extension pages a font and a size that beat them. */
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}

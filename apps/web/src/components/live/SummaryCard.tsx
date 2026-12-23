@@ -1,7 +1,6 @@
 "use client";
 
-import { Icon } from "../Icon";
-import { NeoCard, NeoTitle, Tags } from "../neo";
+import { Icon, NeoCard, NeoTitle, Tags } from "@blablascreen/ui";
 import { useLive } from "./LiveProvider";
 
 export function SummaryCard() {

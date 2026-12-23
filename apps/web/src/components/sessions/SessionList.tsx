@@ -11,8 +11,7 @@ import {
   type SessionFilter,
   titleOf,
 } from "@blablascreen/ai-core";
-import { Icon } from "../Icon";
-import { ClearButton, NeoButton, NeoCard, NeoChip, Tags } from "../neo";
+import { ClearButton, Icon, NeoButton, NeoCard, NeoChip, Tags } from "@blablascreen/ui";
 import { ExportButton, Highlight } from "./shared";
 
 const NO_FILTER = { language: "all", order: "newest" } as const;

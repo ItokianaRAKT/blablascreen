@@ -7,6 +7,9 @@ export interface Settings {
   serverUrl: string;
   groqKey: string;
   geminiKey: string;
+  captionSize: "M" | "L" | "XL";
+  captionBackground: "black" | "paper" | "clear";
+  captionPosition: "bottom" | "top";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -15,6 +18,9 @@ export const DEFAULT_SETTINGS: Settings = {
   serverUrl: "http://localhost:3000",
   groqKey: "",
   geminiKey: "",
+  captionSize: "L",
+  captionBackground: "black",
+  captionPosition: "bottom",
 };
 
 /** The tab being captured. Kept in chrome.storage.session, so it does not outlive the browser. */

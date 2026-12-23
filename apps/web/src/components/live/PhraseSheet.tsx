@@ -1,11 +1,9 @@
 "use client";
 
+import { Icon, NeoButton, NeoChip, typeset } from "@blablascreen/ui";
 import { useRef, useState } from "react";
 import { CATEGORIES, PHRASES, type Category } from "../../lib/phrases";
 import { deletePhrase, savePhrase, type CustomPhrase } from "../../lib/storage";
-import { typeset } from "../../lib/typography";
-import { Icon } from "../Icon";
-import { NeoButton, NeoChip } from "../neo";
 import { useLive } from "./LiveProvider";
 
 const CLOSING_SWIPE_PX = 50;

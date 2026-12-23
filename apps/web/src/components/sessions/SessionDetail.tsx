@@ -10,9 +10,7 @@ import {
   titleOf,
   toPlainText,
 } from "@blablascreen/ai-core";
-import { typeset } from "../../lib/typography";
-import { Icon } from "../Icon";
-import { ClearButton, NeoButton, NeoCard, NeoTitle } from "../neo";
+import { ClearButton, Icon, NeoButton, NeoCard, NeoTitle, typeset } from "@blablascreen/ui";
 import { ExportButton, Highlight } from "./shared";
 
 const COPY_LABELS = { idle: "Copier le texte", done: "Texte copié", failed: "Copie impossible" };

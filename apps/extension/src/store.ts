@@ -1,5 +1,12 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_SETTINGS, send, type Capture, type Settings, type StoredSession } from "./state";
+import {
+  DEFAULT_SETTINGS,
+  send,
+  sessionKey,
+  type Capture,
+  type Settings,
+  type StoredSession,
+} from "./state";
 
 /** A copy of chrome.storage, where the other parts of the extension write. */
 let stored: Record<string, unknown> | undefined;
@@ -37,6 +44,10 @@ export function useStore() {
     settings: { ...DEFAULT_SETTINGS, ...(all.settings as Partial<Settings> | undefined) },
     capture: (all.capture ?? null) as Capture | null,
     notice: (all.notice ?? "") as string,
+    /** The page refused the subtitles, so only the panel shows them. */
+    isOverlayBlocked: all.isOverlayBlocked === true,
+    /** The ids of the bubbles the user pinned. */
+    pins: (all.pins ?? []) as string[],
     /** The newest first. */
     sessions,
   };
@@ -48,3 +59,10 @@ export async function updateSettings(change: Partial<Settings>) {
   await chrome.storage.local.set({ settings: next });
   await send({ to: "offscreen", type: "settings", settings: next });
 }
+
+export const togglePin = (pins: string[], id: string) =>
+  chrome.storage.local.set({
+    pins: pins.includes(id) ? pins.filter((pin) => pin !== id) : [...pins, id],
+  });
+
+export const deleteSession = (id: string) => chrome.storage.local.remove(sessionKey(id));

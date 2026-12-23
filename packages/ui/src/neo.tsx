@@ -5,6 +5,7 @@ const TONES = {
   surface: "bg-surface text-ink",
   marker: "bg-marker text-ink",
   crimson: "bg-crimson text-white",
+  ink: "bg-ink text-white",
 };
 
 type Tone = { tone?: keyof typeof TONES };

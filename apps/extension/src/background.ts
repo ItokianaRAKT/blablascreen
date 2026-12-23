@@ -1,3 +1,4 @@
+import { syncOverlay } from "./overlay";
 import { sessionKey, type Message } from "./state";
 
 // With openPanelOnActionClick, Chrome opens the panel without telling us. This way the click also
@@ -7,6 +8,8 @@ void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
 void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 
 chrome.action.onClicked.addListener(({ windowId }) => void chrome.sidePanel.open({ windowId }));
+
+chrome.storage.onChanged.addListener(syncOverlay);
 
 /** The offscreen document has no access to chrome.storage, so it asks for each write. */
 async function write(message: Message & { to: "background" }) {

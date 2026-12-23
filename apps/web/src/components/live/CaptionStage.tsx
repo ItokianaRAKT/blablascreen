@@ -1,33 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { formatTime, toDate } from "@blablascreen/ai-core";
-import { typeset } from "../../lib/typography";
-import { Icon } from "../Icon";
-import { NeoButton } from "../neo";
+import { Icon, NeoButton, typeset, useFollowEnd } from "@blablascreen/ui";
 import { useLive } from "./LiveProvider";
-
-const NEAR_BOTTOM_PX = 80;
 
 export function CaptionStage() {
   const { bubbles, interim, notice, isListening, setIsListening } = useLive();
-  const stage = useRef<HTMLDivElement>(null);
-  // Follows the speech, unless the user scrolled up to read again.
-  const isFollowing = useRef(true);
-
-  useEffect(() => {
-    const element = stage.current;
-    if (!element) return;
-    const follow = () => {
-      if (isFollowing.current) element.scrollTop = element.scrollHeight;
-    };
-    follow();
-    // Its height changes when the drawer, the keyboard or the summary opens.
-    const observer = new ResizeObserver(follow);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [bubbles, interim]);
-
+  const follow = useFollowEnd(bubbles, interim);
   const isEmpty = bubbles.length === 0 && !interim;
   return (
     <section aria-label="Conversation" className="-mx-4 flex min-h-0 flex-1 flex-col gap-2">
@@ -39,13 +18,7 @@ export function CaptionStage() {
           {notice}
         </p>
       )}
-      <div
-        ref={stage}
-        onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
-          isFollowing.current = scrollHeight - scrollTop - clientHeight < NEAR_BOTTOM_PX;
-        }}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4 leading-snug"
-      >
+      <div {...follow} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4 leading-snug">
         {isEmpty &&
           (isListening ? (
             <p className="text-muted">Les paroles s'afficheront ici.</p>
