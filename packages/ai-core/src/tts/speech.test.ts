@@ -29,8 +29,8 @@ it("speaks French with the browser and settles when speech ends, stops or fails"
   vi.stubGlobal("window", { speechSynthesis: { speak, cancel: vi.fn() } });
 
   speak.mockImplementationOnce((utterance) => utterance.onend?.());
-  await speakFrench("Bonjour");
-  expect(speak.mock.calls[0]![0]).toMatchObject({ text: "Bonjour", lang: "fr-FR" });
+  await speakFrench("Bonjour", 0.8);
+  expect(speak.mock.calls[0]![0]).toMatchObject({ text: "Bonjour", lang: "fr-FR", rate: 0.8 });
 
   speak.mockImplementationOnce((utterance) => utterance.onerror?.({ error: "interrupted" }));
   await speakFrench("Bonjour");

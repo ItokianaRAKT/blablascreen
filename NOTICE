@@ -10,3 +10,12 @@ TypeScript and modified. Babakoto's own notice:
   Babakoto
   Copyright 2026 The Babakoto contributors
   This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+packages/ai-core/src/tts/mgvoca.ts is adapted from mg-voca
+(https://huggingface.co/darioooooo0o/malagasy-tts-mgvoca), licensed under the Apache License,
+Version 2.0 (see LICENSES/Apache-2.0.txt), ported from Python to TypeScript and modified. The web
+app downloads the mg-voca voice when a user first speaks Malagasy. Its notice asks for this credit:
+
+  Malagasy voices trained on the Afrivoice Malagasy dataset by Digital Umuganda (CC BY 4.0), with
+  modifications (resampling, filtering, alignment, machine-labelled transcripts). Text-to-speech
+  based on tiny-voca (Apache-2.0).
