@@ -20,6 +20,7 @@ it("gives the Malagasy model one normalized sentence at a time", async () => {
 it("speaks French with the browser and settles when speech ends, stops or fails", async () => {
   class Utterance {
     lang = "";
+    onstart?: () => void;
     onend?: () => void;
     onerror?: (event: { error: string }) => void;
     constructor(readonly text: string) {}
@@ -28,8 +29,13 @@ it("speaks French with the browser and settles when speech ends, stops or fails"
   vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
   vi.stubGlobal("window", { speechSynthesis: { speak, cancel: vi.fn() } });
 
-  speak.mockImplementationOnce((utterance) => utterance.onend?.());
-  await speakFrench("Bonjour", 0.8);
+  const onStart = vi.fn();
+  speak.mockImplementationOnce((utterance) => {
+    utterance.onstart?.();
+    utterance.onend?.();
+  });
+  await speakFrench("Bonjour", 0.8, onStart);
+  expect(onStart).toHaveBeenCalledOnce();
   expect(speak.mock.calls[0]![0]).toMatchObject({ text: "Bonjour", lang: "fr-FR", rate: 0.8 });
 
   speak.mockImplementationOnce((utterance) => utterance.onerror?.({ error: "interrupted" }));
