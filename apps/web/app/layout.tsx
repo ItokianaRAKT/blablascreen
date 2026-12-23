@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 import { BottomNav } from "../src/components/BottomNav";
 import { LiveProvider } from "../src/components/live/LiveProvider";
+import { APPLY_THEME } from "../src/lib/theme-script";
 import "./globals.css";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk" });
@@ -25,7 +26,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className={`${grotesk.variable} ${jakarta.variable}`}>
+    <html lang="fr" className={`${grotesk.variable} ${jakarta.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APPLY_THEME }} />
+      </head>
       <body className="flex h-dvh flex-col">
         <LiveProvider>
           <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
