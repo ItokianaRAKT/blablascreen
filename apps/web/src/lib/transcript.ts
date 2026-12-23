@@ -1,8 +1,11 @@
+import type { Language } from "@blablascreen/ai-core";
+
 /** A stretch of speech. Its text may be replaced by a better one, under the same id. */
 export interface Segment {
   id: string;
   /** "me" is the user, through the app's voice. */
   speaker: "me" | "other";
+  language: Language;
   /** On the clock of performance.now(). Segments are kept in this order. */
   startedAt: number;
   text: string;
@@ -17,6 +20,7 @@ export interface Segment {
 export interface Bubble {
   id: string;
   speaker: Segment["speaker"];
+  startedAt: number;
   text: string;
   isFinal: boolean;
 }
@@ -57,7 +61,7 @@ export function dropRepeated(previous: string, text: string): string {
 export function toBubbles(segments: Segment[]): Bubble[] {
   const bubbles: (Bubble & { seconds: number })[] = [];
   let previous = "";
-  for (const { id, speaker, text: raw, seconds, overlaps, isFinal } of segments) {
+  for (const { id, speaker, startedAt, text: raw, seconds, overlaps, isFinal } of segments) {
     const text = overlaps ? dropRepeated(previous, raw) : raw;
     if (!text) continue;
     // A reply is not in the recordings, so nothing repeats it.
@@ -71,7 +75,7 @@ export function toBubbles(segments: Segment[]): Bubble[] {
       last.text += ` ${text}`;
       last.seconds += seconds;
       last.isFinal &&= isFinal;
-    } else bubbles.push({ id, speaker, text, seconds, isFinal });
+    } else bubbles.push({ id, speaker, startedAt, text, seconds, isFinal });
   }
   return bubbles;
 }
@@ -84,9 +88,10 @@ export const toText = (segments: Segment[]) =>
 const REPLY_WORDS_PER_SECOND = 2.5;
 
 /** What the app's voice starts to say now for the user. */
-export const newReply = (text: string): Segment => ({
+export const newReply = (text: string, language: Language): Segment => ({
   id: crypto.randomUUID(),
   speaker: "me",
+  language,
   startedAt: performance.now(),
   text,
   // An ordinary pace, so that replies do not change the pace measured for the others.
@@ -94,6 +99,9 @@ export const newReply = (text: string): Segment => ({
   overlaps: false,
   isFinal: true,
 });
+
+/** Turns the clock of performance.now() into milliseconds since 1970. */
+export const toDate = (startedAt: number) => Math.round(performance.timeOrigin + startedAt);
 
 export const countWords = (text: string) => words(text).length;
 

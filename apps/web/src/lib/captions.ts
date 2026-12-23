@@ -67,6 +67,7 @@ async function captionMalagasy(events: CaptionEvents, mute: MuteSwitch, signal: 
         const segment = {
           id: crypto.randomUUID(),
           speaker: "other" as const,
+          language: "mg" as const,
           startedAt,
           text: "",
           seconds: MALAGASY.minMs / 1000,
@@ -122,6 +123,7 @@ async function captionFrench(events: CaptionEvents, mute: MuteSwitch, signal: Ab
     events.onSegment({
       id: part.id,
       speaker: "other",
+      language: "fr",
       startedAt: part.startedAt,
       text,
       seconds: part.seconds ?? (performance.now() - part.startedAt) / 1000,

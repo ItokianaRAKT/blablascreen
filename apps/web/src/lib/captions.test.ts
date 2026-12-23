@@ -112,7 +112,7 @@ it("starts a new bubble after a reply on a phone, where no recording marks the c
   const { text, events, mute } = start("fr", { userAgent: "Android" });
   browser().onFinal("vous avez une question");
   mute.set(true);
-  events.onSegment(newReply("Oui."));
+  events.onSegment(newReply("Oui.", "fr"));
   mute.set(false);
   browser().onFinal("je vous écoute");
   expect(text()).toBe("vous avez une question\nMoi : Oui.\nje vous écoute");
