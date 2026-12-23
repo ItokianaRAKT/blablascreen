@@ -82,6 +82,15 @@ it("gives the sound back at once, then waits for the last answer and sums up a m
   expect(events.onChange.mock.lastCall![0].summary).toEqual(summary);
 });
 
+it("does not sum up what could not be transcribed", async () => {
+  const { captions } = start();
+  client.transcribeAudio.mockRejectedValue(new ApiError(502));
+  hear(0);
+  captions.stop();
+  await captions.finished;
+  expect(client.summarize).not.toHaveBeenCalled();
+});
+
 it("never sums up a video, and listens again in a new language", async () => {
   const { captions, current } = start({ mode: "video" });
   const first = recording();

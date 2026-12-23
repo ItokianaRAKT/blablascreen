@@ -71,16 +71,19 @@ export function captionTab(
   let finish: () => void;
   const finished = new Promise<void>((resolve) => (finish = resolve));
 
+  /** What can be summarized, or help to read what follows. */
+  const readable = () => session.segments.filter(({ text }) => text !== MISSING);
+
   async function updateSummary(isLast = false) {
     const { mode, language } = getSettings();
     if (mode !== "reunion") return;
-    const words = countWords(toText(session.segments));
+    const words = countWords(toText(readable()));
     const isDue =
       words - summarized.words >= SUMMARY_MIN_NEW_WORDS &&
       Date.now() - summarized.at >= SUMMARY_EVERY_MS;
     if (isLast ? words === summarized.words : !isDue) return;
     const turn = (summarized = { at: Date.now(), words });
-    const heard = isLast ? session.segments : lastSeconds(session.segments, SUMMARY_WINDOW_SECONDS);
+    const heard = isLast ? readable() : lastSeconds(readable(), SUMMARY_WINDOW_SECONDS);
     try {
       const summary = await summarize(toText(heard), Math.max(totalSeconds(heard), 1), language);
       // A later summary knows more.
@@ -97,7 +100,7 @@ export function captionTab(
     session.segments = upsert(session.segments, segment);
     let text = MISSING;
     try {
-      const context = toText(heardBefore(session.segments, segment.id)).slice(-CONTEXT_LENGTH);
+      const context = toText(heardBefore(readable(), segment.id)).slice(-CONTEXT_LENGTH);
       text = await transcribeAudio(audio, segment.language, context);
       await onNotice("");
     } catch (error) {
