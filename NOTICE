@@ -1,0 +1,12 @@
+BlaBlaScreen
+Copyright (c) 2026 RAKOTOARIVELO Itokiana Tsiorisoa
+Licensed under the MIT License (see LICENSE).
+
+packages/ai-core/src/malagasy/ contains code and test cases adapted from Babakoto
+(https://github.com/colombefioren/BABAKOTO, packages/malagasy-text), licensed under the
+Apache License, Version 2.0 (see LICENSES/Apache-2.0.txt). They were ported from Python to
+TypeScript and modified. Babakoto's own notice:
+
+  Babakoto
+  Copyright 2026 The Babakoto contributors
+  This product is licensed under the Apache License, Version 2.0 (see LICENSE).

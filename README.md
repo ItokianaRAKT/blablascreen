@@ -56,4 +56,5 @@ pnpm build
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The Malagasy text normalizer is adapted from
+[Babakoto](https://github.com/colombefioren/BABAKOTO) under Apache-2.0, see [NOTICE](NOTICE).
