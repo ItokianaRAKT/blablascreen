@@ -10,10 +10,18 @@ const answer = { bullets: ["Fermeture à midi"], keywords: ["midi"] };
 
 it("summarizes with Groq in the requested language", async () => {
   const { json } = mockFetch(groqSays(JSON.stringify(answer)));
-  expect(await summarizeLive(createAiKeys(ENV), fr)).toEqual({ ...answer, detectedPace: "normal" });
+  expect(await summarizeLive(createAiKeys(ENV), fr)).toEqual({
+    ...answer,
+    title: "",
+    detectedPace: "normal",
+  });
   expect(json(0).model).toBe("openai/gpt-oss-120b");
   expect(json(0).messages[0].content).toContain("French");
-  expect(json(0).response_format.json_schema.schema.required).toEqual(["bullets", "keywords"]);
+  expect(json(0).response_format.json_schema.schema.required).toEqual([
+    "title",
+    "bullets",
+    "keywords",
+  ]);
 });
 
 it.each([
@@ -26,8 +34,17 @@ it.each([
 
 it("limits and cleans what the model returns", async () => {
   const keywords = Array.from({ length: 20 }, (_, i) => `mot ${i}`);
-  mockFetch(groqSays(JSON.stringify({ bullets: [" a ", "", "a", 4, "b", "c", "d"], keywords })));
+  mockFetch(
+    groqSays(
+      JSON.stringify({
+        title: [" Mairie "],
+        bullets: [" a ", "", "a", 4, "b", "c", "d"],
+        keywords,
+      }),
+    ),
+  );
   const summary = await summarizeLive(createAiKeys(ENV), fr);
+  expect(summary.title).toBe("Mairie");
   expect(summary.bullets).toEqual(["a", "b", "c"]);
   expect(summary.keywords).toHaveLength(8);
 });
@@ -70,6 +87,7 @@ it("only sends the end of a long transcript", async () => {
 it("spends no request on an empty transcript", async () => {
   const { mock } = mockFetch();
   expect(await summarizeLive(createAiKeys(ENV), { ...fr, transcript: "  " })).toEqual({
+    title: "",
     bullets: [],
     keywords: [],
     detectedPace: "normal",

@@ -17,14 +17,21 @@ const SAMPLE_RATE = 24_000;
 
 let voice: Promise<InferenceSession> | undefined;
 
+const openCache = () => caches.open("malagasy-voice");
+
+export const isVoiceCached = async () => Boolean(await (await openCache()).match(MODEL_URL));
+
 /** Downloads the Malagasy voice (21 MB) once, then keeps it in the browser. */
+export async function cacheVoice(): Promise<Response> {
+  const cache = await openCache();
+  if (!(await cache.match(MODEL_URL))) await cache.add(MODEL_URL);
+  return (await cache.match(MODEL_URL))!;
+}
+
 function loadVoice(): Promise<InferenceSession> {
   voice ??= (async () => {
     const { InferenceSession } = await import("onnxruntime-web/wasm");
-    const cache = await caches.open("malagasy-voice");
-    if (!(await cache.match(MODEL_URL))) await cache.add(MODEL_URL);
-    const file = await cache.match(MODEL_URL);
-    return InferenceSession.create(await file!.arrayBuffer());
+    return InferenceSession.create(await (await cacheVoice()).arrayBuffer());
   })().catch((error: unknown) => {
     voice = undefined;
     throw error;

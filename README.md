@@ -34,16 +34,13 @@ for each organization: see its [rate limits](https://console.groq.com/docs/rate-
 
 ## Web app
 
-| Page        | Role                                                                                     |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| `/`         | Live conversation and summary, keywords turned into speech, and a sheet of quick phrases |
-| `/sessions` | Saved sessions: search, export to `.md` or `.txt`                                        |
-| `/settings` | Language, caption size, dark mode, speech rate, the user's own API keys, privacy notice  |
+| Page        | Role                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `/`         | Live conversation and summary, keywords turned into speech, and a drawer of quick phrases |
+| `/sessions` | Saved sessions: search, filter, read again, copy, export to `.md`                         |
+| `/settings` | Text size, speech rate, Malagasy voice, the user's own API keys, privacy notice           |
 
 The microphone is muted while the app speaks, so that it never captions its own voice.
-
-Icons are [Papicons](https://github.com/PapillonApp/Papicons), downloaded at build time by
-`app/papicons/[name]/route.ts`. To use another one, add its name to `src/lib/papicons.ts`.
 
 French captions come at once from the browser's speech recognition. On a computer, each 25 seconds
 of speech also goes to Groq, whose text replaces the live one. Phones cannot do both at the same

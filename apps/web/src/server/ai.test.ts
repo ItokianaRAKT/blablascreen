@@ -55,6 +55,7 @@ it("transcribes an uploaded file and summarizes a transcript", async () => {
   providers.mockResolvedValueOnce(groqSays({ bullets: ["b"], keywords: ["k"] }));
   const body = { transcript: "un deux trois", durationSeconds: 0.5, language: "fr" };
   expect(await (await summarize(post("summarize", body))).json()).toEqual({
+    title: "",
     bullets: ["b"],
     keywords: ["k"],
     detectedPace: "fast",

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { AppHeader } from "../src/components/AppHeader";
 import { LiveProvider } from "../src/components/live/LiveProvider";
 import { SwipeArea } from "../src/components/SwipeArea";
-import { APPLY_THEME } from "../src/lib/theme-script";
+import { APPLY_TEXT_SIZE } from "../src/lib/text-size-script";
 import "./globals.css";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk" });
@@ -29,12 +29,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fr" className={`${grotesk.variable} ${jakarta.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: APPLY_THEME }} />
+        <script dangerouslySetInnerHTML={{ __html: APPLY_TEXT_SIZE }} />
       </head>
-      <body className="group/app flex h-dvh flex-col">
+      <body>
         <LiveProvider>
-          <AppHeader />
-          <SwipeArea>{children}</SwipeArea>
+          <div className="group/app mx-auto flex h-dvh max-w-md flex-col overflow-hidden border-ink sm:border-x-2">
+            <AppHeader />
+            <SwipeArea>{children}</SwipeArea>
+          </div>
         </LiveProvider>
       </body>
     </html>

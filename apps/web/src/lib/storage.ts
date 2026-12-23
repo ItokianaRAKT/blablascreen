@@ -1,14 +1,44 @@
 import type { Language } from "@blablascreen/ai-core";
 import type { Category } from "./phrases";
 
+export interface Message {
+  speaker: "me" | "other";
+  text: string;
+  /** Milliseconds since 1970. Unknown in sessions saved by the first version. */
+  at?: number;
+}
+
 export interface Session {
   id: string;
-  /** Milliseconds since 1970. */
+  /** When the conversation began, in milliseconds since 1970. */
+  createdAt: number;
+  /** Unknown in sessions saved by the first version. */
+  durationSeconds?: number;
+  languages: Language[];
+  title: string;
+  messages: Message[];
+  bullets: string[];
+  keywords: string[];
+}
+
+/** What the first version saved: one text, with "Moi : " before the user's lines. */
+interface OldSession {
+  id: string;
   createdAt: number;
   language: Language;
   transcript: string;
   bullets: string[];
   keywords: string[];
+}
+
+export function upgradeSession(session: Session | OldSession): Session {
+  if ("messages" in session) return session;
+  const { transcript, language, ...rest } = session;
+  const messages = transcript.split("\n").map((line): Message => {
+    const text = line.replace(/^Moi : /, "");
+    return { speaker: text === line ? "other" : "me", text };
+  });
+  return { ...rest, languages: [language], title: "", messages };
 }
 
 export interface CustomPhrase {
@@ -71,16 +101,22 @@ export const saveSession = (session: Session) =>
 const newestFirst = (a: { createdAt: number }, b: { createdAt: number }) =>
   b.createdAt - a.createdAt;
 
-export const listSessions = async () =>
-  (await run<Session[]>("sessions", "readonly", (store) => store.getAll())).sort(newestFirst);
+export async function listSessions(): Promise<Session[]> {
+  const sessions = await run<(Session | OldSession)[]>("sessions", "readonly", (store) =>
+    store.getAll(),
+  );
+  return sessions.map(upgradeSession).sort(newestFirst);
+}
 
 export const deleteSession = (id: string) =>
   run("sessions", "readwrite", (store) => store.delete(id));
 
-// Categories were renamed after the first version.
+// Categories were renamed since the first versions.
 const RENAMED: Record<string, Category> = {
-  "Cours / Fac": "Travail/Réunion",
-  "Admin / Santé": "Santé/Admin",
+  "Cours / Fac": "Travail",
+  "Travail/Réunion": "Travail",
+  "Admin / Santé": "Santé / Admin",
+  "Santé/Admin": "Santé / Admin",
 };
 
 export async function listPhrases(): Promise<CustomPhrase[]> {
