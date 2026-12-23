@@ -1,8 +1,10 @@
 "use client";
 
 import { updateSettings, useSettings } from "../lib/settings";
-import { useSpeech } from "../lib/speech";
+import { LanguageToggle } from "./LanguageToggle";
+import { useLive } from "./live/LiveProvider";
 import { NeoButton, NeoCard } from "./neo";
+import { Papicon } from "./Papicon";
 
 const SIZES = ["M", "L", "XL"] as const;
 
@@ -13,10 +15,18 @@ const KEYS = [
 
 export function SettingsForm() {
   const settings = useSettings();
-  const { state, error, speak, stop } = useSpeech();
+  const { state, error, speak, stop } = useLive().speech;
   const isDark = settings.theme === "dark";
   return (
     <>
+      <NeoCard className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold">Langue</h2>
+          <p className="text-sm">Sous-titres, phrases proposées et voix.</p>
+        </div>
+        <LanguageToggle />
+      </NeoCard>
+
       <NeoCard className="space-y-5">
         <h2 className="text-xl font-bold">Lecture</h2>
         <fieldset>
@@ -67,6 +77,7 @@ export function SettingsForm() {
           />
         </label>
         <NeoButton
+          className="flex items-center gap-2"
           onClick={() =>
             state === "idle"
               ? speak(
@@ -78,10 +89,14 @@ export function SettingsForm() {
               : stop()
           }
         >
+          <Papicon name={state === "idle" ? "volume" : "stop"} className="size-5" />
           {state === "idle" ? "Essayer la voix" : "Arrêter"}
         </NeoButton>
         <p role="status" className="text-sm font-semibold empty:hidden">
-          {error || (state === "loading" ? "Chargement de la voix malgache…" : "")}
+          {error ||
+            (state === "loading" && settings.language === "mg"
+              ? "Chargement de la voix malgache…"
+              : "")}
         </p>
         <p className="text-sm">
           Voix malgache : mg-voca, entraînée sur le corpus Afrivoice Malagasy de Digital Umuganda
