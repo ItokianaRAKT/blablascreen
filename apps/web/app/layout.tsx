@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
-import { BottomNav } from "../src/components/BottomNav";
+import { AppHeader } from "../src/components/AppHeader";
 import { LiveProvider } from "../src/components/live/LiveProvider";
+import { SwipeArea } from "../src/components/SwipeArea";
 import { APPLY_THEME } from "../src/lib/theme-script";
 import "./globals.css";
 
@@ -30,11 +31,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: APPLY_THEME }} />
       </head>
-      <body className="flex h-dvh flex-col">
+      <body className="group/app flex h-dvh flex-col">
         <LiveProvider>
-          <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+          <AppHeader />
+          <SwipeArea>{children}</SwipeArea>
         </LiveProvider>
-        <BottomNav />
       </body>
     </html>
   );
