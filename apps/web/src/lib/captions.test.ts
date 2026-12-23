@@ -31,9 +31,12 @@ function chunk(hasSpeech = true) {
   return vi.waitFor(() => {});
 }
 
-function start(language: Language, { isLive = true, userAgent = "Linux" } = {}) {
+function start(
+  language: Language,
+  { isLive = true, userAgent = "Linux", maxTouchPoints = 0 } = {},
+) {
   vi.stubGlobal("window", isLive ? { SpeechRecognition: class {} } : {});
-  vi.stubGlobal("navigator", { userAgent });
+  vi.stubGlobal("navigator", { userAgent, maxTouchPoints });
   let segments: Segment[] = [];
   const events = {
     onSegment: (segment: Segment) => void (segments = upsert(segments, segment)),
@@ -90,6 +93,13 @@ it("records only when the browser has no live French, or when it fails on a phon
   start("fr", { userAgent: "Android" });
   expect(recordChunks).not.toHaveBeenCalled();
   browser().onFailure();
+  expect(recordChunks).toHaveBeenCalledOnce();
+});
+
+it("does not record next to live French on an iPad, which says it is a Mac", () => {
+  start("fr", { userAgent: "Macintosh", maxTouchPoints: 5 });
+  expect(recordChunks).not.toHaveBeenCalled();
+  start("fr", { userAgent: "Macintosh" });
   expect(recordChunks).toHaveBeenCalledOnce();
 });
 

@@ -91,6 +91,10 @@ async function captionMalagasy(events: CaptionEvents, mute: MuteSwitch, signal: 
   );
 }
 
+/** An iPad says it is a Mac, but no Mac has a touch screen. */
+export const isPhoneOrTablet = ({ userAgent, maxTouchPoints }: Navigator) =>
+  /Android|iPhone|iPad/.test(userAgent) || (userAgent.includes("Macintosh") && maxTouchPoints > 1);
+
 /** What was said during one recording. */
 interface Part {
   id: string;
@@ -175,7 +179,7 @@ async function captionFrench(events: CaptionEvents, mute: MuteSwitch, signal: Ab
   }
 
   // Phones give the microphone to one user at a time: recording would silence the live text.
-  const isPhone = /Android|iPhone|iPad/.test(navigator.userAgent);
+  const isPhone = isPhoneOrTablet(navigator);
   recognizeFrench(
     Recognition,
     {

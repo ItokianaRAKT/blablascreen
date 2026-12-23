@@ -76,6 +76,28 @@ it("rejects bad input and other sites without calling a provider", async () => {
   expect(providers).not.toHaveBeenCalled();
 });
 
+it("answers browser extensions, and only them, from another origin", async () => {
+  const { phrase } = await routes();
+  const { OPTIONS } = await import("../../app/api/phrase/route");
+  const ask = (origin: string) =>
+    OPTIONS(new Request("http://localhost/api/phrase", { method: "OPTIONS", headers: { origin } }));
+  const extension = "chrome-extension://abcdefgh";
+
+  expect(ask(extension).status).toBe(204);
+  expect(ask(extension).headers.get("access-control-allow-headers")).toContain("x-groq-key");
+  expect(ask("https://example.com").status).toBe(403);
+
+  const headers = { origin: extension, "sec-fetch-site": "cross-site" };
+  providers.mockImplementation(async () => groqSays({ candidates: ["a", "b", "c"] }));
+  const response = await phrase(post("phrase", phrases, headers));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("access-control-allow-origin")).toBe(extension);
+  // Errors must be readable too.
+  const failed = await phrase(post("phrase", { ...phrases, language: "en" }, headers));
+  expect(failed.status).toBe(400);
+  expect(failed.headers.get("access-control-allow-origin")).toBe(extension);
+});
+
 it("tells an exhausted quota from a provider failure, and leaks neither", async () => {
   const { transcribe, phrase } = await routes();
   const form = new FormData();

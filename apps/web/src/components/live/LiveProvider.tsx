@@ -16,7 +16,7 @@ import { startCaptions } from "../../lib/captions";
 import { MuteSwitch } from "../../lib/mute";
 import { useSettings } from "../../lib/settings";
 import { useSpeech } from "../../lib/speech";
-import { saveSession } from "../../lib/storage";
+import { keepStorage, saveSession } from "../../lib/storage";
 import {
   countWords,
   heardBefore,
@@ -66,6 +66,8 @@ function useLiveSession() {
 
   const bubbles = useMemo(() => toBubbles(segments), [segments]);
   const transcript = useMemo(() => toText(segments), [segments]);
+
+  useEffect(() => void keepStorage(), []);
 
   useEffect(() => setSaveState("unsaved"), [transcript]);
 

@@ -65,6 +65,8 @@ function open(): Promise<IDBDatabase> {
       }
     };
     request.onsuccess = () => {
+      // Safari may close it by itself.
+      request.result.onclose = () => (database = undefined);
       // Lets another tab upgrade the database.
       request.result.onversionchange = () => {
         request.result.close();
@@ -80,13 +82,28 @@ function open(): Promise<IDBDatabase> {
   return database;
 }
 
+async function begin(name: (typeof STORES)[number], mode: IDBTransactionMode) {
+  try {
+    return (await open()).transaction(name, mode);
+  } catch {
+    // The connection was closed without a word: a new one works.
+    database = undefined;
+    return (await open()).transaction(name, mode);
+  }
+}
+
+/** Asks the browser to keep the data: Safari erases it after 7 days without a visit. */
+export const keepStorage = async () => {
+  await navigator.storage?.persist?.().catch(() => false);
+};
+
 /** Runs one operation, and resolves once it is safely written. */
 async function run<T>(
   name: (typeof STORES)[number],
   mode: IDBTransactionMode,
   operation: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
-  const transaction = (await open()).transaction(name, mode);
+  const transaction = await begin(name, mode);
   const request = operation(transaction.objectStore(name));
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve(request.result);

@@ -31,13 +31,40 @@ const isBadInput = (error: unknown): error is Error =>
 
 const failure = (status: number, error: string) => Response.json({ error }, { status });
 
+/** Headers that let a browser extension read the answer. Web pages cannot forge this origin. */
+function corsHeaders({ headers }: Request): Record<string, string> | undefined {
+  const origin = headers.get("origin");
+  if (!origin?.startsWith("chrome-extension://")) return undefined;
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "POST",
+    "access-control-allow-headers": "content-type, x-groq-key, x-gemini-key",
+    "access-control-max-age": "86400",
+    vary: "Origin",
+  };
+}
+
+/** Answers the question a browser asks before an extension's request. */
+export function preflight(request: Request): Response {
+  const headers = corsHeaders(request);
+  return new Response(null, { status: headers ? 204 : 403, headers });
+}
+
 /** Runs an AI task with the right keys, and turns its errors into HTTP answers. */
 export async function answer(
   request: Request,
   task: (keys: AiKeys) => Promise<object>,
 ): Promise<Response> {
+  const response = await run(request, task);
+  for (const [name, value] of Object.entries(corsHeaders(request) ?? {})) {
+    response.headers.set(name, value);
+  }
+  return response;
+}
+
+async function run(request: Request, task: (keys: AiKeys) => Promise<object>): Promise<Response> {
   // Other sites must not spend the free quota through a visitor's browser.
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  if (!corsHeaders(request) && request.headers.get("sec-fetch-site") === "cross-site") {
     return failure(403, "Cross-site requests are not allowed");
   }
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
