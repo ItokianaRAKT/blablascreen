@@ -1,10 +1,11 @@
 import { toMalagasySpeech } from "../malagasy/normalizer";
 
 /** Speaks French with the browser's own voice. Resolves once it is done or cancelled. */
-export function speakFrench(text: string): Promise<void> {
+export function speakFrench(text: string, rate = 1): Promise<void> {
   return new Promise((resolve, reject) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "fr-FR";
+    utterance.rate = rate;
     utterance.onend = () => resolve();
     utterance.onerror = ({ error }) =>
       error === "canceled" || error === "interrupted"
