@@ -7,13 +7,14 @@ summarizes it, and turns a few keywords into sentences spoken aloud. French firs
 
 pnpm monorepo, TypeScript strict everywhere.
 
-| Workspace          | Role                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `packages/ai-core` | AI provider clients with key rotation, prompts, Malagasy text normalizer, shared types |
-| `apps/web`         | Next.js app (App Router, Tailwind CSS) and the API routes that hold the provider keys  |
-| `apps/extension`   | Chrome extension (Manifest V3, Vite, React) with a side panel that will caption a tab  |
+| Workspace          | Role                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `packages/ai-core` | AI provider clients with key rotation, prompts, Malagasy text normalizer, audio chunking, transcripts and exports |
+| `packages/ui`      | Design tokens, line icons and React components shared by both apps                                                |
+| `apps/web`         | Next.js app (App Router, Tailwind CSS) and the API routes that hold the provider keys                             |
+| `apps/extension`   | Chrome extension (Manifest V3, Vite, React) with a side panel that captions a tab                                 |
 
-`ai-core` is consumed as TypeScript source, so it has no build step: each app bundles it.
+Both packages are consumed as TypeScript source, so they have no build step: each app bundles them.
 
 API keys stay on the server. The extension must call the web app's API routes, never a provider.
 
@@ -47,6 +48,27 @@ of speech also goes to Groq, whose text replaces the live one. Phones cannot do 
 time, so they keep the browser's text. Malagasy goes to Gemini in overlapping 4-second chunks.
 Silent chunks are never sent. Sessions, phrases and settings stay in the browser.
 
+## Extension
+
+The side panel captions the sound of one tab, in two modes. It never listens to the microphone, so
+the user's own words are not in the transcript.
+
+| Mode    | Role                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------- |
+| Réunion | Live transcript with pinned passages, AI summary, export to `.md`                           |
+| Vidéo   | Subtitles over the video, even in full screen, with size, style and position; `.srt`, `.md` |
+
+An offscreen document records the tab and plays its sound back, so captions go on when the panel is
+closed. Each chunk of 8 seconds in French, or 4 in Malagasy, goes to the web app's API, unless it is
+silent. With Groq's 100 free requests a day, that is about 13 minutes of French for each
+organization: add keys for longer sessions. Sessions stay in `chrome.storage.local`.
+
+Subtitles in `.srt` are timed from the start of the capture, not from the start of the video.
+
+The API routes accept any browser extension, and other websites are refused.
+
+## Deployment
+
 The API routes have no rate limit or sign-in: add one before a public deployment, or anyone can
 spend the server's quota.
 
@@ -63,7 +85,10 @@ pnpm dev       # both
 ```
 
 To load the extension, run `pnpm --filter @blablascreen/extension build`, open
-`chrome://extensions`, turn on developer mode and load `apps/extension/dist` unpacked.
+`chrome://extensions` (or `edge://extensions`), turn on developer mode and load
+`apps/extension/dist` unpacked. Then open the tab to caption and click the BlaBlaScreen icon in the
+toolbar: Chrome only lets an extension capture a tab where its icon was clicked. The server address
+is in the panel's settings, `http://localhost:3000` by default.
 
 ## Checks
 
