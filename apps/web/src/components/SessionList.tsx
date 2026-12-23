@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatDate, LANGUAGE_LABELS, matches, splitMatches, toFile } from "../lib/session-text";
 import { deleteSession, listSessions, type Session } from "../lib/storage";
 import { NeoBadge, NeoButton, NeoCard } from "./neo";
+import { Papicon } from "./Papicon";
 
 function download(session: Session, format: "md" | "txt") {
   const url = URL.createObjectURL(new Blob([toFile(session, format)], { type: "text/plain" }));
@@ -54,27 +55,34 @@ export function SessionList() {
 
   return (
     <>
-      <input
-        type="search"
-        aria-label="Rechercher dans les séances"
-        placeholder="Rechercher un mot…"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        className="min-h-12 w-full rounded-xl border-2 border-ink bg-surface px-3 text-lg placeholder:text-ink/65"
-      />
+      <div className="relative">
+        <Papicon name="search" className="absolute top-3.5 left-3.5 size-5" />
+        <input
+          type="search"
+          aria-label="Rechercher dans les séances"
+          placeholder="Rechercher un mot…"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="min-h-12 w-full rounded-xl border-2 border-ink bg-surface pr-3 pl-11 text-lg placeholder:text-ink/65"
+        />
+      </div>
       {error && (
         <p role="alert" className="font-semibold">
           {error}
         </p>
       )}
       {sessions?.length === 0 && (
-        <p>Aucune séance. Dans Direct, écoutez puis touchez « Enregistrer la séance ».</p>
+        <p>Aucune séance. Dans Live, écoutez puis touchez le bouton d'enregistrement.</p>
       )}
       {sessions && sessions.length > 0 && found?.length === 0 && <p>Aucun résultat.</p>}
       {found?.map((session) => (
         <NeoCard key={session.id} className="p-0!">
-          <details>
-            <summary className="cursor-pointer space-y-2 rounded-2xl p-4">
+          <details className="group">
+            <summary className="relative cursor-pointer list-none space-y-2 rounded-2xl p-4 pr-12 [&::-webkit-details-marker]:hidden">
+              <Papicon
+                name="chevron-down"
+                className="absolute top-4 right-4 size-5 group-open:rotate-180"
+              />
               <h2 className="inline text-lg font-bold">{formatDate(session.createdAt)}</h2>
               <span className="flex flex-wrap items-center gap-2">
                 <NeoBadge>{LANGUAGE_LABELS[session.language]}</NeoBadge>
@@ -99,9 +107,27 @@ export function SessionList() {
                 <Highlight text={session.transcript} query={query} />
               </p>
               <div className="flex flex-wrap gap-2 text-sm">
-                <NeoButton onClick={() => download(session, "md")}>Exporter .md</NeoButton>
-                <NeoButton onClick={() => download(session, "txt")}>Exporter .txt</NeoButton>
-                <NeoButton className="ml-auto" onClick={() => remove(session)}>
+                <NeoButton
+                  aria-label="Exporter en .md"
+                  onClick={() => download(session, "md")}
+                  className="flex items-center gap-1.5"
+                >
+                  <Papicon name="download" className="size-4.5" />
+                  .md
+                </NeoButton>
+                <NeoButton
+                  aria-label="Exporter en .txt"
+                  onClick={() => download(session, "txt")}
+                  className="flex items-center gap-1.5"
+                >
+                  <Papicon name="download" className="size-4.5" />
+                  .txt
+                </NeoButton>
+                <NeoButton
+                  className="ml-auto flex items-center gap-1.5"
+                  onClick={() => remove(session)}
+                >
+                  <Papicon name="trash" className="size-4.5" />
                   Supprimer
                 </NeoButton>
               </div>

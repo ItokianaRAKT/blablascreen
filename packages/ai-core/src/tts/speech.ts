@@ -1,18 +1,23 @@
 import { toMalagasySpeech } from "../malagasy/normalizer";
 
+// Chrome forgets to report the end of an utterance that nothing refers to.
+let spoken: SpeechSynthesisUtterance | undefined;
+
 /** Speaks French with the browser's own voice. Resolves once it is done or cancelled. */
-export function speakFrench(text: string, rate = 1): Promise<void> {
+export function speakFrench(text: string, rate = 1, onStart?: () => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "fr-FR";
     utterance.rate = rate;
+    utterance.onstart = () => onStart?.();
+    spoken = utterance;
     utterance.onend = () => resolve();
     utterance.onerror = ({ error }) =>
       error === "canceled" || error === "interrupted"
         ? resolve()
         : reject(new Error(`Speech synthesis failed: ${error}`));
     window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    window.speechSynthesis.speak(spoken);
   });
 }
 

@@ -1,12 +1,13 @@
 "use client";
 
 import { NeoCard } from "../neo";
+import { Papicon } from "../Papicon";
 import { useLive } from "./LiveProvider";
 
 export function SummaryCard() {
   const { summary, summaryError, isSummaryOpen, setIsSummaryOpen } = useLive();
   return (
-    <NeoCard tone="marker" className="shrink-0 p-0!">
+    <NeoCard tone="marker" className="shrink-0 p-0! short:group-has-[textarea:focus]/app:hidden">
       <button
         type="button"
         aria-expanded={isSummaryOpen}
@@ -14,19 +15,17 @@ export function SummaryCard() {
         onClick={() => setIsSummaryOpen(!isSummaryOpen)}
         className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-4 text-left font-bold"
       >
+        <Papicon name="sparkles" className="size-5" />
         Résumé en direct
         {summary?.detectedPace === "fast" && (
           <span className="rounded-full bg-charcoal px-2 py-0.5 text-xs text-marker">
             Débit rapide
           </span>
         )}
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className={`ml-auto size-5 fill-none stroke-current stroke-3 ${isSummaryOpen ? "rotate-180" : ""}`}
-        >
-          <path d="m5 9 7 7 7-7" />
-        </svg>
+        <Papicon
+          name="chevron-down"
+          className={`ml-auto size-5 ${isSummaryOpen ? "rotate-180" : ""}`}
+        />
       </button>
       <div
         id="live-summary"

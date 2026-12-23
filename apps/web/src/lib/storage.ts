@@ -77,8 +77,18 @@ export const listSessions = async () =>
 export const deleteSession = (id: string) =>
   run("sessions", "readwrite", (store) => store.delete(id));
 
-export const listPhrases = async () =>
-  (await run<CustomPhrase[]>("phrases", "readonly", (store) => store.getAll())).sort(newestFirst);
+// Categories were renamed after the first version.
+const RENAMED: Record<string, Category> = {
+  "Cours / Fac": "Travail/Réunion",
+  "Admin / Santé": "Santé/Admin",
+};
+
+export async function listPhrases(): Promise<CustomPhrase[]> {
+  const phrases = await run<CustomPhrase[]>("phrases", "readonly", (store) => store.getAll());
+  return phrases
+    .map((phrase) => ({ ...phrase, category: RENAMED[phrase.category] ?? phrase.category }))
+    .sort(newestFirst);
+}
 
 export const savePhrase = (phrase: CustomPhrase) =>
   run("phrases", "readwrite", (store) => store.put(phrase));

@@ -1,3 +1,5 @@
+import type { MuteSwitch } from "./mute";
+
 const POLL_MS = 50;
 /**
  * Volume (RMS, 0 to 1) above which a sample counts as speech. Kept low, because a missed word costs
@@ -10,6 +12,8 @@ const PAUSE_MS = 300;
 export interface Chunk {
   /** A complete audio file. */
   audio: Blob;
+  /** On the clock of performance.now(). */
+  startedAt: number;
   seconds: number;
   hasSpeech: boolean;
 }
@@ -37,7 +41,11 @@ export function isSpeech(samples: Float32Array): boolean {
 }
 
 /** Records until `signal` aborts, which also delivers the last chunk. */
-export async function recordChunks(options: RecorderOptions, signal: AbortSignal): Promise<void> {
+export async function recordChunks(
+  options: RecorderOptions,
+  mute: MuteSwitch,
+  signal: AbortSignal,
+): Promise<void> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
       channelCount: 1,
@@ -62,6 +70,7 @@ export async function recordChunks(options: RecorderOptions, signal: AbortSignal
     recorder.ondataavailable = ({ data }) =>
       options.onChunk({
         audio: data,
+        startedAt: take.startedAt,
         seconds: (performance.now() - take.startedAt) / 1000,
         hasSpeech: take.speechMs >= MIN_SPEECH_MS,
       });
@@ -73,13 +82,14 @@ export async function recordChunks(options: RecorderOptions, signal: AbortSignal
     if (takes.delete(take) && take.recorder.state !== "inactive") take.recorder.stop();
   }
 
-  let current = startTake();
+  let current = mute.isMuted ? undefined : startTake();
   let quietMs = 0;
   let last = performance.now();
   const timer = setInterval(() => {
     const now = performance.now();
     const elapsed = now - last;
     last = now;
+    if (!current) return;
     analyser.getFloatTimeDomainData(samples);
     // A suspended context reads as silence, so its chunks count as speech rather than get lost.
     if (context.state !== "running") void context.resume();
@@ -97,7 +107,23 @@ export async function recordChunks(options: RecorderOptions, signal: AbortSignal
     }
   }, POLL_MS);
 
-  stream.getAudioTracks()[0]!.addEventListener("ended", options.onLost);
+  const track = stream.getAudioTracks()[0]!;
+  track.enabled = !mute.isMuted;
+  mute.addEventListener(
+    "change",
+    () => {
+      if (mute.isMuted) {
+        // Ends here, so that what was said before the reply is read before it.
+        for (const take of takes) endTake(take);
+        current = undefined;
+      }
+      track.enabled = !mute.isMuted;
+      if (!mute.isMuted) current = startTake();
+      quietMs = 0;
+    },
+    { signal },
+  );
+  track.addEventListener("ended", options.onLost);
   signal.addEventListener("abort", () => {
     clearInterval(timer);
     for (const take of takes) endTake(take);

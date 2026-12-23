@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useSettings } from "../../lib/settings";
 import { NeoButton } from "../neo";
+import { Papicon } from "../Papicon";
 import { useLive } from "./LiveProvider";
 
 const SIZES = {
@@ -51,25 +52,32 @@ export function CaptionStage() {
                 <p>Posez le téléphone près de la personne qui parle.</p>
                 <NeoButton
                   tone="crimson"
-                  className="px-6 py-3 text-xl"
+                  className="flex items-center gap-2 px-6 py-3 text-xl"
                   onClick={() => setIsListening(true)}
                 >
+                  <Papicon name="microphone" />
                   Commencer à écouter
                 </NeoButton>
               </>
             )}
           </div>
         )}
-        {bubbles.map(({ id, text, isFinal }) => (
-          <p
+        {bubbles.map(({ id, speaker, text, isFinal }) => (
+          <div
             key={id}
-            className="rounded-2xl border-2 border-ink bg-surface px-4 py-3 wrap-anywhere shadow-neo"
+            className={`w-fit max-w-[92%] rounded-2xl border-2 bg-surface px-4 py-3 wrap-anywhere shadow-neo ${speaker === "me" ? "ml-auto rounded-br-none border-crimson" : "rounded-bl-none border-ink"}`}
           >
+            {speaker === "me" && (
+              <p className="flex items-center gap-1.5 font-display text-sm font-bold">
+                <Papicon name="volume" className="size-4 text-crimson" />
+                Moi
+              </p>
+            )}
             {/* A new key fades the better text in where the live one stood. */}
-            <span key={String(isFinal)} className="motion-safe:animate-caption">
+            <p key={String(isFinal)} className="motion-safe:animate-caption">
               {text}
-            </span>
-          </p>
+            </p>
+          </div>
         ))}
         {interim && <p className="px-4 wrap-anywhere text-ink/65">{interim}</p>}
       </div>

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { SessionList } from "../../src/components/SessionList";
 
-export const metadata: Metadata = { title: "Cahier" };
+export const metadata: Metadata = { title: "Sessions" };
 
 export default function Page() {
   return (
     <div className="mx-auto max-w-2xl space-y-5 p-4">
-      <h1 className="text-3xl font-bold tracking-tight">Cahier</h1>
+      <h1 className="sr-only">Sessions</h1>
       <SessionList />
     </div>
   );

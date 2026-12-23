@@ -1,3 +1,5 @@
+import type { MuteSwitch } from "./mute";
+
 // The Web Speech API is missing from TypeScript's DOM types.
 interface Recognition {
   lang: string;
@@ -40,6 +42,7 @@ export interface RecognitionOptions {
 export function recognizeFrench(
   Recognition: RecognitionConstructor,
   { continuous, onInterim, onFinal, onFailure }: RecognitionOptions,
+  mute: MuteSwitch,
   signal: AbortSignal,
 ) {
   const recognition = new Recognition();
@@ -49,6 +52,12 @@ export function recognizeFrench(
 
   let interim = "";
   let failed = false;
+  let isRunning = false;
+  function start() {
+    if (isRunning || mute.isMuted || signal.aborted) return;
+    isRunning = true;
+    recognition.start();
+  }
   recognition.onresult = ({ resultIndex, results }) => {
     interim = "";
     for (const result of Array.from(results).slice(resultIndex)) {
@@ -62,14 +71,16 @@ export function recognizeFrench(
     if (!HARMLESS_ERRORS.includes(error)) failed = true;
   };
   recognition.onend = () => {
+    isRunning = false;
     // Browsers stop by themselves after a while, sometimes in the middle of a sentence.
     if (interim) onFinal(interim);
     interim = "";
     onInterim("");
     if (signal.aborted) return;
     if (failed) onFailure();
-    else setTimeout(() => !signal.aborted && recognition.start(), RESTART_MS);
+    else setTimeout(start, RESTART_MS);
   };
   signal.addEventListener("abort", () => recognition.stop());
-  recognition.start();
+  mute.addEventListener("change", () => (mute.isMuted ? recognition.stop() : start()), { signal });
+  start();
 }

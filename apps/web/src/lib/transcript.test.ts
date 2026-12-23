@@ -1,8 +1,19 @@
 import { expect, it } from "vitest";
-import { before, dropRepeated, lastSeconds, toBubbles, upsert, type Segment } from "./transcript";
+import {
+  heardBefore,
+  dropRepeated,
+  lastSeconds,
+  newReply,
+  toBubbles,
+  toText,
+  upsert,
+  type Segment,
+} from "./transcript";
 
 const segment = (id: string, text: string, seconds = 4, overlaps = true): Segment => ({
   id,
+  speaker: "other",
+  startedAt: 0,
   text,
   seconds,
   overlaps,
@@ -41,6 +52,14 @@ it("selects what was said lately, or before a segment", () => {
   const ids = (list: Segment[]) => list.map(({ id }) => id).join("");
   expect(ids(lastSeconds(segments, 15))).toBe("bc");
   expect(ids(lastSeconds(segments, 99))).toBe("abc");
-  expect(ids(before(segments, "b"))).toBe("a");
-  expect(ids(before(segments, "new"))).toBe("abc");
+  expect(ids(heardBefore(segments, "b"))).toBe("a");
+  expect(ids(heardBefore(upsert(segments, newReply("oui")), "new"))).toBe("abc");
+});
+
+it("puts a reply between what was said before and after it, even if the text comes late", () => {
+  const reply = { ...newReply("telo"), startedAt: 10 };
+  let segments = upsert([], reply);
+  segments = upsert(segments, { ...segment("after", "telo efatra"), startedAt: 11 });
+  segments = upsert(segments, { ...segment("before", "iray roa"), startedAt: 5 });
+  expect(toText(segments)).toBe("iray roa\nMoi : telo\ntelo efatra");
 });

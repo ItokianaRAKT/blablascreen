@@ -13,12 +13,15 @@ import {
 } from "react";
 import { explain, summarize } from "../../lib/api";
 import { startCaptions } from "../../lib/captions";
+import { MuteSwitch } from "../../lib/mute";
 import { updateSettings, useSettings } from "../../lib/settings";
+import { useSpeech } from "../../lib/speech";
 import { saveSession } from "../../lib/storage";
 import {
-  before,
   countWords,
+  heardBefore,
   lastSeconds,
+  newReply,
   toBubbles,
   toText,
   totalSeconds,
@@ -36,6 +39,8 @@ type SaveState = "unsaved" | "saving" | "saved" | "failed";
 
 function useLiveSession() {
   const { language } = useSettings();
+  const [mute] = useState(() => new MuteSwitch());
+  const speech = useSpeech(mute);
   const [isListening, setIsListening] = useState(false);
   const [segments, setSegments] = useState<Segment[]>([]);
   const [interim, setInterim] = useState("");
@@ -76,12 +81,13 @@ function useLiveSession() {
         onInterim: (text) => isCurrent() && setInterim(text),
         onNotice: (text) => isCurrent() && setNotice(text),
         onEnd: () => setIsListening(false),
-        getContext: (id) => toText(before(latest.current, id)).slice(-CONTEXT_LENGTH),
+        getContext: (id) => toText(heardBefore(latest.current, id)).slice(-CONTEXT_LENGTH),
       },
+      mute,
       controller.signal,
     );
     return () => controller.abort();
-  }, [isListening, language, change]);
+  }, [isListening, language, change, mute]);
 
   // Reading does not touch the screen, so it would turn off.
   useEffect(() => {
@@ -133,6 +139,10 @@ function useLiveSession() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [transcript, saveState]);
 
+  /** Speaks for the user, and shows it in the conversation. */
+  const say = (text: string) =>
+    speech.speak(text, language, () => change(upsert(latest.current, newReply(text))));
+
   async function save() {
     const thisSave = ++saves.current;
     const started = generation.current;
@@ -153,6 +163,7 @@ function useLiveSession() {
       await saveSession(record);
     } catch {
       setSaveState("failed");
+      setNotice("La séance n'a pas pu être enregistrée. Réessayez.");
       return;
     }
     // More may have been said while it was being written.
@@ -188,6 +199,10 @@ function useLiveSession() {
   return {
     language,
     setLanguage: (next: typeof language) => updateSettings({ language: next }),
+    speech,
+    say,
+    /** False while the app itself is speaking. */
+    isHearing: isListening && speech.state !== "speaking",
     isListening,
     setIsListening,
     bubbles,

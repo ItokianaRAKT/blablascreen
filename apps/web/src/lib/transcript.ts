@@ -1,6 +1,10 @@
 /** A stretch of speech. Its text may be replaced by a better one, under the same id. */
 export interface Segment {
   id: string;
+  /** "me" is the user, through the app's voice. */
+  speaker: "me" | "other";
+  /** On the clock of performance.now(). Segments are kept in this order. */
+  startedAt: number;
   text: string;
   /** How long it took to say. */
   seconds: number;
@@ -12,6 +16,7 @@ export interface Segment {
 
 export interface Bubble {
   id: string;
+  speaker: Segment["speaker"];
   text: string;
   isFinal: boolean;
 }
@@ -19,11 +24,13 @@ export interface Bubble {
 const BUBBLE_SECONDS = 24;
 const MAX_REPEATED_WORDS = 6;
 
-/** Replaces the segment with the same id where it stands, or adds it at the end. */
+/** Replaces the segment with the same id, or adds it where it was said: answers come late. */
 export function upsert(segments: Segment[], segment: Segment): Segment[] {
-  return segments.some(({ id }) => id === segment.id)
-    ? segments.map((other) => (other.id === segment.id ? segment : other))
-    : [...segments, segment];
+  if (segments.some(({ id }) => id === segment.id)) {
+    return segments.map((other) => (other.id === segment.id ? segment : other));
+  }
+  const last = segments.findLastIndex(({ startedAt }) => startedAt <= segment.startedAt);
+  return segments.toSpliced(last + 1, 0, segment);
 }
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean);
@@ -50,24 +57,43 @@ export function dropRepeated(previous: string, text: string): string {
 export function toBubbles(segments: Segment[]): Bubble[] {
   const bubbles: (Bubble & { seconds: number })[] = [];
   let previous = "";
-  for (const { id, text: raw, seconds, overlaps, isFinal } of segments) {
+  for (const { id, speaker, text: raw, seconds, overlaps, isFinal } of segments) {
     const text = overlaps ? dropRepeated(previous, raw) : raw;
     if (!text) continue;
-    previous = raw;
+    // A reply is not in the recordings, so nothing repeats it.
+    previous = speaker === "me" ? "" : raw;
     const last = bubbles.at(-1);
-    if (last && last.seconds + seconds <= BUBBLE_SECONDS) {
+    if (
+      last?.speaker === "other" &&
+      speaker === "other" &&
+      last.seconds + seconds <= BUBBLE_SECONDS
+    ) {
       last.text += ` ${text}`;
       last.seconds += seconds;
       last.isFinal &&= isFinal;
-    } else bubbles.push({ id, text, seconds, isFinal });
+    } else bubbles.push({ id, speaker, text, seconds, isFinal });
   }
   return bubbles;
 }
 
 export const toText = (segments: Segment[]) =>
   toBubbles(segments)
-    .map(({ text }) => text)
+    .map(({ speaker, text }) => (speaker === "me" ? `Moi : ${text}` : text))
     .join("\n");
+
+const REPLY_WORDS_PER_SECOND = 2.5;
+
+/** What the app's voice starts to say now for the user. */
+export const newReply = (text: string): Segment => ({
+  id: crypto.randomUUID(),
+  speaker: "me",
+  startedAt: performance.now(),
+  text,
+  // An ordinary pace, so that replies do not change the pace measured for the others.
+  seconds: words(text).length / REPLY_WORDS_PER_SECOND,
+  overlaps: false,
+  isFinal: true,
+});
 
 export const countWords = (text: string) => words(text).length;
 
@@ -81,8 +107,10 @@ export function lastSeconds(segments: Segment[], seconds: number): Segment[] {
   return segments.slice(Math.max(start, 0));
 }
 
-/** The segments that come before the one with this id. */
-export function before(segments: Segment[], id: string): Segment[] {
+/** What the others said before the segment with this id. */
+export function heardBefore(segments: Segment[], id: string): Segment[] {
   const index = segments.findIndex((segment) => segment.id === id);
-  return index < 0 ? segments : segments.slice(0, index);
+  return segments
+    .slice(0, index < 0 ? undefined : index)
+    .filter(({ speaker }) => speaker === "other");
 }

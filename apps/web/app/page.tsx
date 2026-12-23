@@ -1,16 +1,15 @@
 import { CaptionStage } from "../src/components/live/CaptionStage";
-import { LiveHeader } from "../src/components/live/LiveHeader";
-import { SessionActions } from "../src/components/live/SessionActions";
+import { LiveToolbar } from "../src/components/live/LiveToolbar";
 import { SpeechDock } from "../src/components/live/SpeechDock";
 import { SummaryCard } from "../src/components/live/SummaryCard";
 
 export default function LiveStudio() {
   return (
-    <div className="mx-auto flex h-full max-w-2xl flex-col gap-3 p-4 pb-3">
-      <LiveHeader />
+    <div className="mx-auto flex h-full max-w-2xl flex-col gap-3 px-4 pt-4">
+      <h1 className="sr-only">Live</h1>
+      <LiveToolbar />
       <SummaryCard />
       <CaptionStage />
-      <SessionActions />
       <SpeechDock />
     </div>
   );

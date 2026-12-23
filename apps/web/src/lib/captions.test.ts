@@ -2,9 +2,10 @@ import type { Language } from "@blablascreen/ai-core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, transcribeAudio } from "./api";
 import { startCaptions } from "./captions";
+import { MuteSwitch } from "./mute";
 import { recognizeFrench, type RecognitionOptions } from "./recognition";
 import { recordChunks, type RecorderOptions } from "./recorder";
-import { toText, upsert, type Segment } from "./transcript";
+import { newReply, toText, upsert, type Segment } from "./transcript";
 
 vi.mock("./api", async (original) => ({
   ...(await original<typeof import("./api")>()),
@@ -21,7 +22,12 @@ const recorder = () => vi.mocked(recordChunks).mock.calls[0]![0] as RecorderOpti
 const browser = () => vi.mocked(recognizeFrench).mock.calls[0]![1] as RecognitionOptions;
 
 function chunk(hasSpeech = true) {
-  recorder().onChunk({ audio: new Blob(["sound"]), seconds: 25, hasSpeech });
+  recorder().onChunk({
+    audio: new Blob(["sound"]),
+    startedAt: performance.now(),
+    seconds: 25,
+    hasSpeech,
+  });
   return vi.waitFor(() => {});
 }
 
@@ -36,8 +42,9 @@ function start(language: Language, { isLive = true, userAgent = "Linux" } = {}) 
     onEnd: vi.fn(),
     getContext: () => "",
   };
-  startCaptions(language, events, new AbortController().signal);
-  return { events, text: () => toText(segments) };
+  const mute = new MuteSwitch();
+  startCaptions(language, events, mute, new AbortController().signal);
+  return { events, mute, text: () => toText(segments) };
 }
 
 beforeEach(() => {
@@ -99,4 +106,14 @@ it("keeps Malagasy chunks in order and marks the one that failed", async () => {
   answerFirst("Salama tompoko");
   await vi.waitFor(() => expect(text()).toBe("Salama tompoko androany [passage non transcrit]"));
   expect(transcribed).toHaveBeenCalledTimes(3);
+});
+
+it("starts a new bubble after a reply on a phone, where no recording marks the cut", () => {
+  const { text, events, mute } = start("fr", { userAgent: "Android" });
+  browser().onFinal("vous avez une question");
+  mute.set(true);
+  events.onSegment(newReply("Oui."));
+  mute.set(false);
+  browser().onFinal("je vous écoute");
+  expect(text()).toBe("vous avez une question\nMoi : Oui.\nje vous écoute");
 });
