@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "BlaBlaScreen",
+  "version": "0.0.0",
+  "description": "Sous-titres en direct pour les onglets, en français et en malgache.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "tabCapture"],
+  "action": { "default_title": "Ouvrir BlaBlaScreen" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "background": { "service_worker": "background.js", "type": "module" }
+}

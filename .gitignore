@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Packed extensions and their private signing keys
+*.crx
+*.pem
+*.zip
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded model weights
+*.onnx
+
+# Tests and logs
+coverage/
+*.log
+
+# Editors, OS, hosting
+.idea/
+.vscode/
+.DS_Store
+.vercel/
