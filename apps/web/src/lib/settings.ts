@@ -1,5 +1,6 @@
 import type { Language } from "@blablascreen/ai-core";
 import { useSyncExternalStore } from "react";
+import { SETTINGS_KEY } from "./theme-script";
 
 export interface Settings {
   language: Language;
@@ -9,8 +10,6 @@ export interface Settings {
   groqKey: string;
   geminiKey: string;
 }
-
-export const SETTINGS_KEY = "blablascreen-settings";
 
 const DEFAULTS: Settings = {
   language: "fr",
