@@ -3,31 +3,21 @@
 /* Little height is left, mostly because the on-screen keyboard is open. */
 @custom-variant short (@media (max-height: 640px));
 
-:root {
-  --paper: #faf8f5;
-  --ink: #141413;
-  --surface: #ffffff;
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
-  --paper: #141413;
-  --ink: #faf8f5;
-  --surface: #23231f;
-  color-scheme: dark;
-}
-
-@theme inline {
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --color-surface: var(--surface);
-  /* Text on crimson and yellow stays charcoal in both themes: white on crimson is only 3.9:1. */
-  --color-charcoal: #141413;
+@theme {
+  --color-paper: #faf8f5;
+  --color-ink: #141413;
+  --color-surface: #ffffff;
   --color-crimson: #ff0038;
   --color-marker: #ffe600;
+  /* Tints of the accents, behind the user's own words and for "done". */
+  --color-blush: #fff0ec;
+  --color-lime: #f0f7cd;
+  --color-muted: #63625e;
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-display: var(--font-grotesk), system-ui, sans-serif;
-  --shadow-neo: 3px 3px 0px var(--ink);
+  --shadow-neo: 3px 3px 0px #141413;
+  --shadow-neo-sm: 2px 2px 0px #141413;
+  --shadow-reply: 3px 3px 0px #ff0038;
   --animate-caption: caption 200ms ease-out;
   --animate-sheet: sheet 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
   --animate-listening: listening 1.6s ease-out infinite;
@@ -43,7 +33,7 @@
       box-shadow: 0 0 0 0 #ff0038aa;
     }
     to {
-      box-shadow: 0 0 0 8px #ff003800;
+      box-shadow: 0 0 0 7px #ff003800;
     }
   }
 
@@ -55,6 +45,15 @@
 }
 
 @layer base {
+  /* Every size is in rem, so this scales the whole app. In %, to respect the browser's own setting. */
+  html[data-text-size="L"] {
+    font-size: 112.5%;
+  }
+
+  html[data-text-size="XL"] {
+    font-size: 131.25%;
+  }
+
   body {
     @apply bg-paper font-sans text-ink;
   }
@@ -63,12 +62,43 @@
   h2,
   h3,
   button,
-  label,
   nav {
     @apply font-display;
   }
 
+  button {
+    @apply cursor-pointer;
+  }
+
   :focus-visible {
     @apply outline-3 outline-offset-2 outline-ink;
+  }
+
+  /* The browser's own clear button would double ours. */
+  input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  input[type="range"] {
+    --track: linear-gradient(var(--color-ink) 0 0) 0 / var(--filled, 50%) 100% no-repeat #dcdad5;
+    @apply h-8 w-full cursor-pointer appearance-none bg-transparent;
+
+    &::-webkit-slider-runnable-track {
+      @apply h-1 rounded-full;
+      background: var(--track);
+    }
+
+    &::-moz-range-track {
+      @apply h-1 rounded-full;
+      background: var(--track);
+    }
+
+    &::-webkit-slider-thumb {
+      @apply -mt-2 size-5 appearance-none rounded-full border-2 border-ink bg-surface;
+    }
+
+    &::-moz-range-thumb {
+      @apply box-border size-5 rounded-full border-2 border-ink bg-surface;
+    }
   }
 }

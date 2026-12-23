@@ -4,22 +4,23 @@ import { updateSettings, useSettings } from "../lib/settings";
 
 /** Switches captions, suggested sentences and voice together. */
 export function LanguageToggle() {
-  const { language } = useSettings();
-  const isFrench = language === "fr";
+  const isFrench = useSettings().language === "fr";
+  const side = (isActive: boolean) =>
+    `flex h-7 min-w-7 items-center justify-center rounded-full px-1 transition-colors ${isActive ? "bg-ink text-white" : "text-muted"}`;
   return (
     <button
       type="button"
       aria-label={
-        isFrench ? "Langue : français. Passer au malgache" : "Langue : malgache. Passer au français"
+        isFrench
+          ? "FR / MG : français. Passer au malgache"
+          : "FR / MG : malgache. Passer au français"
       }
       onClick={() => updateSettings({ language: isFrench ? "mg" : "fr" })}
-      className="relative grid h-11 w-25 shrink-0 cursor-pointer grid-cols-2 items-center rounded-full border-2 border-ink bg-surface p-0.5 font-bold shadow-neo transition-[translate,box-shadow] duration-75 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+      className="relative flex shrink-0 items-center gap-0.5 rounded-full border-2 border-ink bg-surface px-0.5 text-[0.8125rem] font-medium after:absolute after:-inset-2 active:translate-y-px"
     >
-      <span
-        className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full border-2 border-charcoal bg-marker transition-transform duration-150 motion-reduce:transition-none ${isFrench ? "" : "translate-x-full"}`}
-      />
-      <span className={`relative ${isFrench ? "text-charcoal" : "text-ink/65"}`}>FR</span>
-      <span className={`relative ${isFrench ? "text-ink/65" : "text-charcoal"}`}>MG</span>
+      <span className={side(isFrench)}>FR</span>
+      <span className="text-muted">/</span>
+      <span className={side(!isFrench)}>MG</span>
     </button>
   );
 }

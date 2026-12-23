@@ -1,26 +1,22 @@
 import type { Language } from "@blablascreen/ai-core";
 import { useSyncExternalStore } from "react";
-import { SETTINGS_KEY } from "./theme-script";
+import { SETTINGS_KEY } from "./text-size-script";
 
 export interface Settings {
   language: Language;
-  captionSize: "M" | "L" | "XL";
-  theme: "light" | "dark";
+  /** Scales the whole app. */
+  textSize: "M" | "L" | "XL";
   speechRate: number;
   groqKey: string;
   geminiKey: string;
-  /** Texts of the quick phrases marked with a star, the latest first. */
-  favorites: string[];
 }
 
 const DEFAULTS: Settings = {
   language: "fr",
-  captionSize: "M",
-  theme: "light",
+  textSize: "M",
   speechRate: 1,
   groqKey: "",
   geminiKey: "",
-  favorites: [],
 };
 
 let settings: Settings | undefined;
@@ -40,7 +36,7 @@ export function getSettings(): Settings {
 
 export function updateSettings(change: Partial<Settings>) {
   settings = { ...getSettings(), ...change };
-  document.documentElement.dataset.theme = settings.theme;
+  document.documentElement.dataset.textSize = settings.textSize;
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
