@@ -6,7 +6,8 @@ import {
   type Language,
 } from "@blablascreen/ai-core";
 import type { InferenceSession } from "onnxruntime-web/wasm";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { MuteSwitch } from "./mute";
 import { getSettings } from "./settings";
 
 // Pinned, because the token ids must match this exact model.
@@ -80,8 +81,8 @@ async function speakMalagasy(
 
 export type SpeechState = "idle" | "loading" | "speaking";
 
-/** Speaks one text at a time. A new one replaces the one being spoken. */
-export function useSpeech() {
+/** Speaks one text at a time, with the microphone muted. A new one replaces the one being spoken. */
+export function useSpeech(mute: MuteSwitch) {
   const [state, setState] = useState<SpeechState>("idle");
   const [error, setError] = useState("");
   const running = useRef<AbortController>(null);
@@ -89,24 +90,33 @@ export function useSpeech() {
   function stop() {
     running.current?.abort();
     running.current = null;
+    mute.set(false);
     window.speechSynthesis?.cancel();
     setState("idle");
   }
 
-  async function speak(text: string, language: Language) {
+  /** Resolves to whether the text was said to its end. */
+  async function speak(text: string, language: Language, onStart?: () => void): Promise<boolean> {
     stop();
     const controller = new AbortController();
     running.current = controller;
     setError("");
+    setState("loading");
     const { speechRate } = getSettings();
+    let isDone = false;
+    const start = () => {
+      if (mute.isMuted || running.current !== controller) return;
+      mute.set(true);
+      setState("speaking");
+      onStart?.();
+    };
     try {
       if (language === "fr") {
-        setState("speaking");
-        await speakFrench(text, speechRate);
+        await speakFrench(text, speechRate, start);
       } else {
-        setState("loading");
-        await speakMalagasy(text, speechRate, () => setState("speaking"), controller.signal);
+        await speakMalagasy(text, speechRate, start, controller.signal);
       }
+      isDone = !controller.signal.aborted;
     } catch {
       if (running.current === controller) {
         setError(
@@ -116,16 +126,12 @@ export function useSpeech() {
         );
       }
     }
-    if (running.current === controller) setState("idle");
+    if (running.current === controller) {
+      mute.set(false);
+      setState("idle");
+    }
+    return isDone;
   }
-
-  useEffect(
-    () => () => {
-      running.current?.abort();
-      window.speechSynthesis?.cancel();
-    },
-    [],
-  );
 
   return { state, error, speak, stop };
 }

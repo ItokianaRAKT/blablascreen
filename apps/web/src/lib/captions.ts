@@ -1,5 +1,6 @@
 import type { Language } from "@blablascreen/ai-core";
 import { explain, transcribeAudio } from "./api";
+import type { MuteSwitch } from "./mute";
 import { findRecognition, recognizeFrench } from "./recognition";
 import { recordChunks } from "./recorder";
 import type { Segment } from "./transcript";
@@ -36,9 +37,14 @@ function explainMicrophone(error: unknown): string {
 }
 
 /** Captions the microphone until `signal` aborts. The last texts may arrive a little after. */
-export function startCaptions(language: Language, events: CaptionEvents, signal: AbortSignal) {
-  const record =
-    language === "fr" ? captionFrench(events, signal) : captionMalagasy(events, signal);
+export function startCaptions(
+  language: Language,
+  events: CaptionEvents,
+  mute: MuteSwitch,
+  signal: AbortSignal,
+) {
+  const caption = language === "fr" ? captionFrench : captionMalagasy;
+  const record = caption(events, mute, signal);
   record.catch((error: unknown) => {
     if (signal.aborted) return;
     events.onNotice(explainMicrophone(error));
@@ -51,15 +57,17 @@ function onLost(events: CaptionEvents) {
   events.onEnd();
 }
 
-async function captionMalagasy(events: CaptionEvents, signal: AbortSignal) {
+async function captionMalagasy(events: CaptionEvents, mute: MuteSwitch, signal: AbortSignal) {
   await recordChunks(
     {
       ...MALAGASY,
       onLost: () => onLost(events),
-      onChunk: async ({ audio, hasSpeech }) => {
+      onChunk: async ({ audio, startedAt, hasSpeech }) => {
         if (!hasSpeech) return;
         const segment = {
           id: crypto.randomUUID(),
+          speaker: "other" as const,
+          startedAt,
           text: "",
           seconds: MALAGASY.minMs / 1000,
           overlaps: true,
@@ -77,6 +85,7 @@ async function captionMalagasy(events: CaptionEvents, signal: AbortSignal) {
         }
       },
     },
+    mute,
     signal,
   );
 }
@@ -102,7 +111,7 @@ const newPart = (): Part => ({
  * The browser gives text at once, and Groq replaces it with a better one after each recording.
  * If Groq fails, the browser's text stays.
  */
-async function captionFrench(events: CaptionEvents, signal: AbortSignal) {
+async function captionFrench(events: CaptionEvents, mute: MuteSwitch, signal: AbortSignal) {
   let current = newPart();
   // The part in which the sentence being recognized began: its final text may come after the cut.
   let speaking: Part | undefined;
@@ -112,6 +121,8 @@ async function captionFrench(events: CaptionEvents, signal: AbortSignal) {
   const show = (part: Part, text: string) =>
     events.onSegment({
       id: part.id,
+      speaker: "other",
+      startedAt: part.startedAt,
       text,
       seconds: part.seconds ?? (performance.now() - part.startedAt) / 1000,
       overlaps: false,
@@ -141,9 +152,19 @@ async function captionFrench(events: CaptionEvents, signal: AbortSignal) {
           }
         },
       },
+      mute,
       signal,
     );
   };
+
+  // Without a recording to cut parts, what follows a reply needs a part of its own.
+  mute.addEventListener(
+    "change",
+    () => {
+      if (!mute.isMuted && !isRecording) current = newPart();
+    },
+    { signal },
+  );
 
   const Recognition = findRecognition();
   if (!Recognition) {
@@ -181,6 +202,7 @@ async function captionFrench(events: CaptionEvents, signal: AbortSignal) {
         });
       },
     },
+    mute,
     signal,
   );
   if (!isPhone) await record();
