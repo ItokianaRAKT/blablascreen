@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { explain, suggestPhrases } from "../../lib/api";
+import { suggestPhrases } from "../../lib/api";
+import { explain } from "@blablascreen/ai-core";
 import { topPhrases } from "../../lib/phrases";
 import { listPhrases, type CustomPhrase } from "../../lib/storage";
 import { typeset } from "../../lib/typography";

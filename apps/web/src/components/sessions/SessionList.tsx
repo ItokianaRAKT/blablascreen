@@ -7,10 +7,10 @@ import {
   formatDate,
   formatDuration,
   languageBadge,
-  titleOf,
+  type Session,
   type SessionFilter,
-} from "../../lib/session-text";
-import type { Session } from "../../lib/storage";
+  titleOf,
+} from "@blablascreen/ai-core";
 import { Icon } from "../Icon";
 import { ClearButton, NeoButton, NeoCard, NeoChip, Tags } from "../neo";
 import { ExportButton, Highlight } from "./shared";

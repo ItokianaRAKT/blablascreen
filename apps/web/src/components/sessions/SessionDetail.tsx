@@ -2,8 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { countMatches, describe, speakerLabel, titleOf, toPlainText } from "../../lib/session-text";
-import type { Session } from "../../lib/storage";
+import {
+  countMatches,
+  describe,
+  type Session,
+  speakerLabel,
+  titleOf,
+  toPlainText,
+} from "@blablascreen/ai-core";
 import { typeset } from "../../lib/typography";
 import { Icon } from "../Icon";
 import { ClearButton, NeoButton, NeoCard, NeoTitle } from "../neo";

@@ -1,24 +1,31 @@
-import type { Language } from "@blablascreen/ai-core";
+import {
+  ApiError,
+  type Language,
+  MuteSwitch,
+  newReply,
+  type RecorderOptions,
+  type Segment,
+  toText,
+  upsert,
+} from "@blablascreen/ai-core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ApiError, transcribeAudio } from "./api";
+import { transcribeAudio } from "./api";
 import { startCaptions } from "./captions";
-import { MuteSwitch } from "./mute";
 import { recognizeFrench, type RecognitionOptions } from "./recognition";
-import { recordChunks, type RecorderOptions } from "./recorder";
-import { newReply, toText, upsert, type Segment } from "./transcript";
+import { recordMicrophone } from "./microphone";
 
 vi.mock("./api", async (original) => ({
   ...(await original<typeof import("./api")>()),
   transcribeAudio: vi.fn(),
 }));
-vi.mock("./recorder", () => ({ recordChunks: vi.fn(async () => {}) }));
+vi.mock("./microphone", () => ({ recordMicrophone: vi.fn(async () => {}) }));
 vi.mock("./recognition", () => ({
   findRecognition: () => (window as { SpeechRecognition?: unknown }).SpeechRecognition,
   recognizeFrench: vi.fn(),
 }));
 
 const transcribed = vi.mocked(transcribeAudio);
-const recorder = () => vi.mocked(recordChunks).mock.calls[0]![0] as RecorderOptions;
+const recorder = () => vi.mocked(recordMicrophone).mock.calls[0]![0] as RecorderOptions;
 const browser = () => vi.mocked(recognizeFrench).mock.calls[0]![1] as RecognitionOptions;
 
 function chunk(hasSpeech = true) {
@@ -87,20 +94,20 @@ it("keeps live French when the quota is spent, and sends nothing for silence", a
 it("records only when the browser has no live French, or when it fails on a phone", async () => {
   start("fr", { isLive: false });
   expect(recognizeFrench).not.toHaveBeenCalled();
-  expect(recordChunks).toHaveBeenCalledOnce();
+  expect(recordMicrophone).toHaveBeenCalledOnce();
 
   vi.clearAllMocks();
   start("fr", { userAgent: "Android" });
-  expect(recordChunks).not.toHaveBeenCalled();
+  expect(recordMicrophone).not.toHaveBeenCalled();
   browser().onFailure();
-  expect(recordChunks).toHaveBeenCalledOnce();
+  expect(recordMicrophone).toHaveBeenCalledOnce();
 });
 
 it("does not record next to live French on an iPad, which says it is a Mac", () => {
   start("fr", { userAgent: "Macintosh", maxTouchPoints: 5 });
-  expect(recordChunks).not.toHaveBeenCalled();
+  expect(recordMicrophone).not.toHaveBeenCalled();
   start("fr", { userAgent: "Macintosh" });
-  expect(recordChunks).toHaveBeenCalledOnce();
+  expect(recordMicrophone).toHaveBeenCalledOnce();
 });
 
 it("keeps Malagasy chunks in order and marks the one that failed", async () => {

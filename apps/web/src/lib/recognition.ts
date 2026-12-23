@@ -1,4 +1,4 @@
-import type { MuteSwitch } from "./mute";
+import type { MuteSwitch } from "@blablascreen/ai-core";
 
 // The Web Speech API is missing from TypeScript's DOM types.
 interface Recognition {

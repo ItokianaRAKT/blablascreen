@@ -1,9 +1,7 @@
-import type { Language } from "@blablascreen/ai-core";
-import { explain, transcribeAudio } from "./api";
-import type { MuteSwitch } from "./mute";
+import { explain, type Language, type MuteSwitch, type Segment } from "@blablascreen/ai-core";
+import { transcribeAudio } from "./api";
 import { findRecognition, recognizeFrench } from "./recognition";
-import { recordChunks } from "./recorder";
-import type { Segment } from "./transcript";
+import { recordMicrophone } from "./microphone";
 
 export interface CaptionEvents {
   /** A new segment, or a better text for one already given. */
@@ -58,7 +56,7 @@ function onLost(events: CaptionEvents) {
 }
 
 async function captionMalagasy(events: CaptionEvents, mute: MuteSwitch, signal: AbortSignal) {
-  await recordChunks(
+  await recordMicrophone(
     {
       ...MALAGASY,
       onLost: () => onLost(events),
@@ -137,7 +135,7 @@ async function captionFrench(events: CaptionEvents, mute: MuteSwitch, signal: Ab
 
   const record = () => {
     isRecording = true;
-    return recordChunks(
+    return recordMicrophone(
       {
         ...FRENCH,
         onLost: () => onLost(events),

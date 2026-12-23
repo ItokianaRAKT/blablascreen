@@ -1,25 +1,5 @@
-import type { Language } from "@blablascreen/ai-core";
+import type { Language, Message, Session } from "@blablascreen/ai-core";
 import type { Category } from "./phrases";
-
-export interface Message {
-  speaker: "me" | "other";
-  text: string;
-  /** Milliseconds since 1970. Unknown in sessions saved by the first version. */
-  at?: number;
-}
-
-export interface Session {
-  id: string;
-  /** When the conversation began, in milliseconds since 1970. */
-  createdAt: number;
-  /** Unknown in sessions saved by the first version. */
-  durationSeconds?: number;
-  languages: Language[];
-  title: string;
-  messages: Message[];
-  bullets: string[];
-  keywords: string[];
-}
 
 /** What the first version saved: one text, with "Moi : " before the user's lines. */
 interface OldSession {

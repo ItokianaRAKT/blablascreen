@@ -25,7 +25,7 @@ export interface RecorderOptions {
   /** How long a chunk goes on after the next one has started. */
   overlapMs: number;
   onChunk: (chunk: Chunk) => void;
-  /** The microphone was unplugged or taken away. */
+  /** The source is gone: the microphone was unplugged, or the tab closed. */
   onLost: () => void;
 }
 
@@ -40,24 +40,16 @@ export function isSpeech(samples: Float32Array): boolean {
   return Math.sqrt(energy / samples.length) > SPEECH_VOLUME;
 }
 
-/** Records until `signal` aborts, which also delivers the last chunk. */
-export async function recordChunks(
+/**
+ * Records until `signal` aborts, which also delivers the last chunk. The stream stays open: the
+ * caller stops it.
+ */
+export function recordChunks(
+  stream: MediaStream,
   options: RecorderOptions,
   mute: MuteSwitch,
   signal: AbortSignal,
-): Promise<void> {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      channelCount: 1,
-      sampleRate: 16_000,
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
-    },
-  });
-  const release = () => stream.getTracks().forEach((track) => track.stop());
-  if (signal.aborted) return release();
-
+): void {
   const context = new AudioContext();
   const analyser = context.createAnalyser();
   context.createMediaStreamSource(stream).connect(analyser);
@@ -123,11 +115,10 @@ export async function recordChunks(
     },
     { signal },
   );
-  track.addEventListener("ended", options.onLost);
+  track.addEventListener("ended", options.onLost, { signal });
   signal.addEventListener("abort", () => {
     clearInterval(timer);
     for (const take of takes) endTake(take);
-    release();
     void context.close();
   });
 }
