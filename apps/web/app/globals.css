@@ -1,1 +1,47 @@
 @import "tailwindcss";
+
+:root {
+  --paper: #faf8f5;
+  --ink: #141413;
+  --surface: #ffffff;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #141413;
+  --ink: #faf8f5;
+  --surface: #23231f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  /* Text on crimson and yellow stays charcoal in both themes: white on crimson is only 3.9:1. */
+  --color-charcoal: #141413;
+  --color-crimson: #ff0038;
+  --color-marker: #ffe600;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-grotesk), system-ui, sans-serif;
+  --shadow-neo: 3px 3px 0px var(--ink);
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink;
+  }
+
+  h1,
+  h2,
+  h3,
+  button,
+  label,
+  nav {
+    @apply font-display;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-ink;
+  }
+}
