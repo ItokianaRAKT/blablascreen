@@ -1,0 +1,40 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { speakFrench, synthesizeMalagasy } from "./speech";
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("gives the Malagasy model one normalized sentence at a time", async () => {
+  const synthesize = vi.fn(async (sentence: string) => ({
+    samples: new Float32Array(sentence.length),
+    sampleRate: 24_000,
+  }));
+  const speech = synthesizeMalagasy({ synthesize }, "Salama! Mila 5 kg aho");
+
+  expect((await speech.next()).value).toMatchObject({ sampleRate: 24_000 });
+  expect(synthesize.mock.calls).toEqual([["Salama!"]]);
+  await speech.next();
+  expect(synthesize).toHaveBeenLastCalledWith("Mila dimy kilao aho.");
+  expect((await speech.next()).done).toBe(true);
+});
+
+it("speaks French with the browser and settles when speech ends, stops or fails", async () => {
+  class Utterance {
+    lang = "";
+    onend?: () => void;
+    onerror?: (event: { error: string }) => void;
+    constructor(readonly text: string) {}
+  }
+  const speak = vi.fn<(utterance: Utterance) => void>();
+  vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
+  vi.stubGlobal("window", { speechSynthesis: { speak, cancel: vi.fn() } });
+
+  speak.mockImplementationOnce((utterance) => utterance.onend?.());
+  await speakFrench("Bonjour");
+  expect(speak.mock.calls[0]![0]).toMatchObject({ text: "Bonjour", lang: "fr-FR" });
+
+  speak.mockImplementationOnce((utterance) => utterance.onerror?.({ error: "interrupted" }));
+  await speakFrench("Bonjour");
+
+  speak.mockImplementationOnce((utterance) => utterance.onerror?.({ error: "network" }));
+  await expect(speakFrench("Bonjour")).rejects.toThrow("network");
+});
