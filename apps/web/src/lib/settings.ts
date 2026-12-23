@@ -9,6 +9,8 @@ export interface Settings {
   speechRate: number;
   groqKey: string;
   geminiKey: string;
+  /** Texts of the quick phrases marked with a star, the latest first. */
+  favorites: string[];
 }
 
 const DEFAULTS: Settings = {
@@ -18,6 +20,7 @@ const DEFAULTS: Settings = {
   speechRate: 1,
   groqKey: "",
   geminiKey: "",
+  favorites: [],
 };
 
 let settings: Settings | undefined;
