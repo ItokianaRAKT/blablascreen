@@ -1,9 +1,8 @@
 "use client";
 
+import { Icon, NeoButton } from "@blablascreen/ui";
 import { useEffect, useState } from "react";
 import { cacheVoice, isVoiceCached } from "../../lib/speech";
-import { Icon } from "../Icon";
-import { NeoButton } from "../neo";
 
 const LABELS = { missing: "Télécharger", loading: "Téléchargement…", failed: "Réessayer" };
 

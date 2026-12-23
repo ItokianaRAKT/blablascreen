@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@blablascreen/ai-core": "workspace:*",
+    "@blablascreen/ui": "workspace:*",
     "next": "^16.5.3",
     "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",

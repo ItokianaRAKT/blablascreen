@@ -1,9 +1,8 @@
 "use client";
 
+import { Icon, NeoButton, NeoCard, NeoTitle } from "@blablascreen/ui";
 import { useState } from "react";
 import { updateSettings, useSettings, type Settings } from "../../lib/settings";
-import { Icon } from "../Icon";
-import { NeoButton, NeoCard, NeoTitle } from "../neo";
 
 const KEYS = [
   { name: "groqKey", label: "Clé Groq (Gratuit)", url: "https://console.groq.com/keys" },

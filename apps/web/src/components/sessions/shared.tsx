@@ -1,21 +1,14 @@
 "use client";
 
 import { type Session, splitMatches, toMarkdown } from "@blablascreen/ai-core";
-import { Icon } from "../Icon";
-import { NeoButton } from "../neo";
-
-function download(session: Session) {
-  const url = URL.createObjectURL(new Blob([toMarkdown(session)], { type: "text/plain" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `blablascreen-${new Date(session.createdAt).toISOString().slice(0, 10)}.md`;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+import { downloadText, Icon, NeoButton } from "@blablascreen/ui";
 
 export function ExportButton({ session, className }: { session: Session; className?: string }) {
   return (
-    <NeoButton className={className} onClick={() => download(session)}>
+    <NeoButton
+      className={className}
+      onClick={() => downloadText(toMarkdown(session), session.createdAt, "md")}
+    >
       <Icon name="download" />
       Exporter .MD
     </NeoButton>

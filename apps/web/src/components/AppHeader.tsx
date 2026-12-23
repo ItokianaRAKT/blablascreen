@@ -1,16 +1,16 @@
 "use client";
 
+import { Icon, LanguageToggle } from "@blablascreen/ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { updateSettings } from "../lib/settings";
 import { TABS } from "../lib/tabs";
-import { Icon } from "./Icon";
-import { LanguageToggle } from "./LanguageToggle";
 import { useLive } from "./live/LiveProvider";
 
 export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isHearing, setIsListening } = useLive();
+  const { isHearing, setIsListening, language } = useLive();
   const isLive = pathname === "/";
   return (
     <header className="@container shrink-0 border-b-2 border-ink px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3.5">
@@ -37,7 +37,10 @@ export function AppHeader() {
               Écoute
             </button>
           )}
-          <LanguageToggle />
+          <LanguageToggle
+            language={language}
+            onChange={(language) => updateSettings({ language })}
+          />
         </div>
       </div>
       <nav

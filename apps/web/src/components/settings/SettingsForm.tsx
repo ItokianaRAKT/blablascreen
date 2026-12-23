@@ -1,10 +1,9 @@
 "use client";
 
+import { Icon, NeoButton, NeoCard, NeoTitle } from "@blablascreen/ui";
 import type { CSSProperties } from "react";
 import { updateSettings, useSettings } from "../../lib/settings";
-import { Icon } from "../Icon";
 import { useLive } from "../live/LiveProvider";
-import { NeoButton, NeoCard, NeoTitle } from "../neo";
 import { ApiKeys } from "./ApiKeys";
 import { MalagasyVoice } from "./MalagasyVoice";
 

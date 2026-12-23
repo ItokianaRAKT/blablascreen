@@ -3,11 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { suggestPhrases } from "../../lib/api";
 import { explain } from "@blablascreen/ai-core";
+import { ClearButton, Icon, NeoButton, typeset } from "@blablascreen/ui";
 import { topPhrases } from "../../lib/phrases";
 import { listPhrases, type CustomPhrase } from "../../lib/storage";
-import { typeset } from "../../lib/typography";
-import { Icon } from "../Icon";
-import { ClearButton, NeoButton } from "../neo";
 import { useLive } from "./LiveProvider";
 import { PhraseSheet } from "./PhraseSheet";
 

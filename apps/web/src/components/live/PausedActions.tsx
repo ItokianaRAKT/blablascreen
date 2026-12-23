@@ -1,7 +1,6 @@
 "use client";
 
-import { Icon } from "../Icon";
-import { NeoButton } from "../neo";
+import { Icon, NeoButton } from "@blablascreen/ui";
 import { useLive } from "./LiveProvider";
 
 const SAVE_LABELS = {
