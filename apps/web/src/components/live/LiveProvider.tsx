@@ -14,7 +14,7 @@ import {
 import { explain, summarize } from "../../lib/api";
 import { startCaptions } from "../../lib/captions";
 import { MuteSwitch } from "../../lib/mute";
-import { updateSettings, useSettings } from "../../lib/settings";
+import { useSettings } from "../../lib/settings";
 import { useSpeech } from "../../lib/speech";
 import { saveSession } from "../../lib/storage";
 import {
@@ -23,6 +23,7 @@ import {
   lastSeconds,
   newReply,
   toBubbles,
+  toDate,
   toText,
   totalSeconds,
   upsert,
@@ -49,7 +50,7 @@ function useLiveSession() {
   const [summaryError, setSummaryError] = useState("");
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("unsaved");
-  const [session, setSession] = useState(() => ({ id: "", createdAt: 0 }));
+  const [sessionId, setSessionId] = useState("");
 
   // Read by callbacks that outlive a render.
   const latest = useRef(segments);
@@ -121,8 +122,8 @@ function useLiveSession() {
         if (generation.current !== started) return;
         setSummaryError("");
         setSummary((previous) => {
-          // Only when speech gets fast, so that a card the user closed stays closed.
-          if (next.detectedPace === "fast" && previous?.detectedPace !== "fast") {
+          // Only the first time or when speech gets fast, so that a closed card stays closed.
+          if (!previous || (next.detectedPace === "fast" && previous.detectedPace !== "fast")) {
             setIsSummaryOpen(true);
           }
           return next;
@@ -141,21 +142,26 @@ function useLiveSession() {
 
   /** Speaks for the user, and shows it in the conversation. */
   const say = (text: string) =>
-    speech.speak(text, language, () => change(upsert(latest.current, newReply(text))));
+    speech.speak(text, language, () => change(upsert(latest.current, newReply(text, language))));
 
   async function save() {
     const thisSave = ++saves.current;
     const started = generation.current;
-    const { id, createdAt } = session.id
-      ? session
-      : { id: crypto.randomUUID(), createdAt: Date.now() };
-    setSession({ id, createdAt });
+    const id = sessionId || crypto.randomUUID();
+    setSessionId(id);
     setSaveState("saving");
+    const last = segments.at(-1)!;
     const record = {
       id,
-      createdAt,
-      language,
-      transcript,
+      createdAt: toDate(segments[0]!.startedAt),
+      durationSeconds: (last.startedAt - segments[0]!.startedAt) / 1000 + last.seconds,
+      languages: [...new Set(segments.map((segment) => segment.language))],
+      title: summary?.title ?? "",
+      messages: bubbles.map(({ speaker, text, startedAt }) => ({
+        speaker,
+        text,
+        at: toDate(startedAt),
+      })),
       bullets: summary?.bullets ?? [],
       keywords: summary?.keywords ?? [],
     };
@@ -163,7 +169,7 @@ function useLiveSession() {
       await saveSession(record);
     } catch {
       setSaveState("failed");
-      setNotice("La séance n'a pas pu être enregistrée. Réessayez.");
+      setNotice("La session n'a pas pu être enregistrée. Réessayez.");
       return;
     }
     // More may have been said while it was being written.
@@ -172,13 +178,12 @@ function useLiveSession() {
     if (isUnchanged()) setSaveState("saved");
     // The live summary only covers the last minutes, so a full one replaces it when it comes.
     try {
-      const { bullets, keywords } = await summarize(
-        transcript,
-        Math.max(totalSeconds(segments), 1),
-        language,
-      );
+      const full = await summarize(transcript, Math.max(totalSeconds(segments), 1), language);
       // A newer save holds more text.
-      if (saves.current === thisSave) await saveSession({ ...record, bullets, keywords });
+      if (saves.current !== thisSave) return;
+      if (isUnchanged()) setSummary(full);
+      const { title, bullets, keywords } = full;
+      await saveSession({ ...record, title, bullets, keywords });
     } catch {
       // The session is already saved with the live summary.
     }
@@ -193,12 +198,11 @@ function useLiveSession() {
     setSummary(null);
     setSummaryError("");
     setIsSummaryOpen(false);
-    setSession({ id: "", createdAt: 0 });
+    setSessionId("");
   }
 
   return {
     language,
-    setLanguage: (next: typeof language) => updateSettings({ language: next }),
     speech,
     say,
     /** False while the app itself is speaking. */

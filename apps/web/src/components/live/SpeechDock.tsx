@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { explain, suggestPhrases } from "../../lib/api";
 import { topPhrases } from "../../lib/phrases";
-import { useSettings } from "../../lib/settings";
 import { listPhrases, type CustomPhrase } from "../../lib/storage";
-import { NeoButton } from "../neo";
-import { Papicon } from "../Papicon";
+import { typeset } from "../../lib/typography";
+import { Icon } from "../Icon";
+import { ClearButton, NeoButton } from "../neo";
 import { useLive } from "./LiveProvider";
 import { PhraseSheet } from "./PhraseSheet";
 
@@ -18,7 +18,6 @@ const SPEAK_LABELS = { idle: "PARLER", loading: "ANNULER", speaking: "ARRÊTER" 
 
 export function SpeechDock() {
   const { language, transcript, speech, say } = useLive();
-  const { favorites } = useSettings();
   const [text, setText] = useState("");
   // What the suggestions are made from. Editing a picked sentence does not change it.
   const [keywords, setKeywords] = useState("");
@@ -27,6 +26,7 @@ export function SpeechDock() {
   const [status, setStatus] = useState("");
   const [custom, setCustom] = useState<CustomPhrase[]>([]);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
   const sheetButton = useRef<HTMLButtonElement>(null);
 
   const [shownLanguage, setShownLanguage] = useState(language);
@@ -114,7 +114,6 @@ export function SpeechDock() {
   const isEmpty = !text.trim();
   const favoritesShown = isEmpty
     ? topPhrases(
-        favorites,
         custom.filter((phrase) => phrase.language === language).map((phrase) => phrase.text),
         language,
       )
@@ -126,23 +125,23 @@ export function SpeechDock() {
   return (
     <section
       aria-label="Parler"
-      className="-mx-4 shrink-0 space-y-2 border-t-2 border-ink bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="-mx-4 shrink-0 space-y-3 border-t-2 border-ink bg-paper px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
       {pills.length > 0 && (
         <ul
           aria-label={isEmpty ? "Phrases favorites" : "Phrases proposées"}
-          className="flex max-h-[28dvh] short:max-h-[20dvh] flex-wrap gap-2 overflow-y-auto pr-1 pb-1"
+          className="max-h-[28dvh] space-y-2 overflow-y-auto short:max-h-[20dvh]"
         >
           {pills.map((sentence) => (
-            <li key={sentence} className={isEmpty ? "max-w-full" : "w-full"}>
-              <NeoButton
-                tone={sentence === text ? "marker" : "surface"}
+            <li key={sentence}>
+              <button
+                type="button"
                 aria-pressed={sentence === text}
                 onClick={() => pick(sentence)}
-                className={`text-left font-sans leading-snug font-semibold! text-pretty ${isEmpty ? "max-w-full truncate px-3! text-sm" : "w-full"}`}
+                className="min-h-9 max-w-full rounded-[1.125rem] border-[1.5px] border-ink bg-surface px-3 py-1 text-left font-sans text-[0.8125rem] leading-snug font-medium text-pretty active:translate-y-px aria-pressed:bg-blush"
               >
-                {sentence}
-              </NeoButton>
+                {typeset(`« ${sentence} »`)}
+              </button>
             </li>
           ))}
         </ul>
@@ -151,45 +150,60 @@ export function SpeechDock() {
         {message}
       </p>
       <form
-        className="space-y-2.5"
+        className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
-        <div className="flex items-end gap-2">
-          <textarea
-            aria-label="Mots-clés ou phrase à dire"
-            placeholder={language === "fr" ? "bonjour carte étudiant…" : "salama karatra…"}
-            rows={1}
-            maxLength={500}
-            value={text}
-            onChange={(event) => type(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-              event.preventDefault();
-              if (!isEmpty) void submit();
-            }}
-            className="field-sizing-content max-h-28 min-h-13 min-w-0 flex-1 resize-none rounded-xl border-2 border-ink bg-surface px-3 py-3 text-lg leading-snug placeholder:text-ink/65"
-          />
+        <div className="flex items-end gap-2.5">
+          <div className="relative min-w-0 flex-1">
+            <textarea
+              ref={input}
+              aria-label="Mots-clés ou phrase à dire"
+              placeholder={
+                language === "fr" ? "Mots-clés : merci signer où" : "Teny : misaotra aiza"
+              }
+              rows={1}
+              maxLength={500}
+              value={text}
+              onChange={(event) => type(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
+                  return;
+                }
+                event.preventDefault();
+                if (!isEmpty) void submit();
+              }}
+              className="block field-sizing-content max-h-28 min-h-12 w-full resize-none rounded-xl border-2 border-ink bg-surface py-2.5 pr-11 pl-3 shadow-neo-sm placeholder:text-muted"
+            />
+            {text && (
+              <ClearButton
+                className="absolute! right-3 bottom-3.5"
+                onClick={() => {
+                  type("");
+                  input.current?.focus();
+                }}
+              />
+            )}
+          </div>
           <NeoButton
             ref={sheetButton}
-            tone="marker"
             aria-label="Phrases rapides"
             title="Phrases rapides"
             onClick={() => setIsSheetOpen(true)}
-            className="flex size-13 items-center justify-center p-0!"
+            className="size-12 p-0!"
           >
-            <Papicon name="bolt" />
+            <Icon name="bolt" className="size-6" />
           </NeoButton>
         </div>
         <NeoButton
           type="submit"
           tone="crimson"
           disabled={speech.state === "idle" && isEmpty}
-          className="flex min-h-13 w-full items-center justify-center gap-2 text-lg tracking-wide"
+          className="min-h-12 w-full"
         >
-          <Papicon name={speech.state === "idle" ? "volume" : "stop"} />
+          <Icon name={speech.state === "idle" ? "volume" : "stop"} />
           {SPEAK_LABELS[speech.state]}
         </NeoButton>
       </form>
