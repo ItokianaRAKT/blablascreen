@@ -1,4 +1,5 @@
 import type { Language } from "@blablascreen/ai-core";
+import type { Category } from "./phrases";
 
 export interface Session {
   id: string;
@@ -10,7 +11,16 @@ export interface Session {
   keywords: string[];
 }
 
-const STORES = ["sessions"] as const;
+export interface CustomPhrase {
+  id: string;
+  createdAt: number;
+  language: Language;
+  category: Category;
+  text: string;
+}
+
+// The length is the database version, so add new stores at the end.
+const STORES = ["sessions", "phrases"] as const;
 
 let database: Promise<IDBDatabase> | undefined;
 
@@ -57,3 +67,21 @@ async function run<T>(
 /** Adds the session, or replaces the one with the same id. */
 export const saveSession = (session: Session) =>
   run("sessions", "readwrite", (store) => store.put(session));
+
+const newestFirst = (a: { createdAt: number }, b: { createdAt: number }) =>
+  b.createdAt - a.createdAt;
+
+export const listSessions = async () =>
+  (await run<Session[]>("sessions", "readonly", (store) => store.getAll())).sort(newestFirst);
+
+export const deleteSession = (id: string) =>
+  run("sessions", "readwrite", (store) => store.delete(id));
+
+export const listPhrases = async () =>
+  (await run<CustomPhrase[]>("phrases", "readonly", (store) => store.getAll())).sort(newestFirst);
+
+export const savePhrase = (phrase: CustomPhrase) =>
+  run("phrases", "readwrite", (store) => store.put(phrase));
+
+export const deletePhrase = (id: string) =>
+  run("phrases", "readwrite", (store) => store.delete(id));
