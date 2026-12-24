@@ -44,3 +44,26 @@ it("speaks French with the browser and settles when speech ends, stops or fails"
   speak.mockImplementationOnce((utterance) => utterance.onerror?.({ error: "network" }));
   await expect(speakFrench("Bonjour")).rejects.toThrow("network");
 });
+
+it("speaks French with a voice of the device when offline", async () => {
+  class Utterance {
+    voice: object | null = null;
+    onend?: () => void;
+  }
+  const speak = vi.fn<(utterance: Utterance) => void>((utterance) => utterance.onend?.());
+  const voices = [
+    { lang: "fr-FR", localService: false },
+    { lang: "en-US", localService: true },
+    { lang: "fr_FR", localService: true },
+  ];
+  vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
+  vi.stubGlobal("window", { speechSynthesis: { speak, cancel: vi.fn(), getVoices: () => voices } });
+
+  vi.stubGlobal("navigator", { onLine: false });
+  await speakFrench("Bonjour");
+  expect(speak.mock.calls[0]![0].voice).toBe(voices[2]);
+
+  vi.stubGlobal("navigator", { onLine: true });
+  await speakFrench("Bonjour");
+  expect(speak.mock.calls[1]![0].voice).toBeNull();
+});
