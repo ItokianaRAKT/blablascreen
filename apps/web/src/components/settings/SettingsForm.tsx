@@ -86,11 +86,12 @@ export function SettingsForm() {
       <NeoCard tone="marker" className="space-y-1.5 p-3.5">
         <NeoTitle icon="shield">Confidentialité & sécurité</NeoTitle>
         <p className="text-[0.8125rem] leading-snug pl-7">
-          Vos clés, sessions et phrases restent dans ce navigateur. L'audio et le texte à traiter
-          passent par notre serveur vers Groq et Google Gemini, dont les offres gratuites peuvent
-          conserver ou réutiliser ces données. En français, le navigateur peut aussi envoyer l'audio
-          à son propre service vocal. Prévenez les personnes écoutées et évitez les sujets
-          confidentiels.
+          Vos clés restent dans ce navigateur, comme vos sessions et vos phrases si vous n'avez pas
+          de compte. Avec un compte, sessions et phrases sont aussi enregistrées sur notre serveur,
+          sans chiffrement de bout en bout. L'audio et le texte à traiter passent par notre serveur
+          vers Groq et Google Gemini, dont les offres gratuites peuvent conserver ou réutiliser ces
+          données. En français, le navigateur peut aussi envoyer l'audio à son propre service vocal.
+          Prévenez les personnes écoutées et évitez les sujets confidentiels.
         </p>
       </NeoCard>
 

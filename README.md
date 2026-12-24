@@ -46,7 +46,8 @@ The microphone is muted while the app speaks, so that it never captions its own 
 French captions come at once from the browser's speech recognition. On a computer, each 25 seconds
 of speech also goes to Groq, whose text replaces the live one. Phones cannot do both at the same
 time, so they keep the browser's text. Malagasy goes to Gemini in overlapping 4-second chunks.
-Silent chunks are never sent. Sessions, phrases and settings stay in the browser.
+Silent chunks are never sent. Settings and keys stay in the browser, and so do the sessions and
+phrases of guests.
 
 ## Accounts
 
@@ -63,6 +64,14 @@ pnpm --filter @blablascreen/web db:generate      # writes a migration after a ch
 Users sign in with an e-mail and a password, or with Google once `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET` are set. No e-mail is ever sent, so a forgotten password cannot be reset.
 
+For signed-in users, `/api/user/sessions` and `/api/user/phrases` keep a copy of what IndexedDB
+holds. The app always reads IndexedDB, and syncs when it opens, after each change and when the
+network comes back. The latest change to an item wins, and a deletion always does. Signing out erases
+from the browser what the account has.
+
+To link the extension, "Relier l'extension" in the web app's settings gives a code to paste in the
+extension's settings. It uses the web app's session, so signing out there unlinks it.
+
 ## Extension
 
 The side panel captions the sound of one tab, in two modes. It never listens to the microphone, so
@@ -76,7 +85,8 @@ the user's own words are not in the transcript.
 An offscreen document records the tab and plays its sound back, so captions go on when the panel is
 closed. Each chunk of 8 seconds in French, or 4 in Malagasy, goes to the web app's API, unless it is
 silent. With Groq's 100 free requests a day, that is about 13 minutes of French for each
-organization: add keys for longer sessions. Sessions stay in `chrome.storage.local`.
+organization: add keys for longer sessions. Sessions stay in `chrome.storage.local`, and finished
+ones are also copied to the user's account once the extension is linked to it.
 
 Subtitles in `.srt` are timed from the start of the capture, not from the start of the video.
 

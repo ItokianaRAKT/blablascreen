@@ -1,4 +1,16 @@
-import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import type { Session } from "@blablascreen/ai-core";
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+import type { CustomPhrase } from "../lib/storage";
 
 const times = () => ({
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -81,3 +93,28 @@ export const usage = pgTable("usage", {
   count: integer().notNull(),
   startedAt: bigint("started_at", { mode: "number" }).notNull(),
 });
+
+/** What users save, in the same shape as in the browser. */
+const saved = <T, Name extends string>(name: Name) =>
+  pgTable(
+    name,
+    {
+      userId: userId(),
+      /** Made by the browser, so it is only unique for one user. */
+      id: text().notNull(),
+      /** Null once deleted: the row stays, to tell the user's other devices. */
+      data: jsonb().$type<T>(),
+      /** When the user changed it, by the clock of their device. The latest change wins. */
+      updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+      /** When it came here, by our clock. */
+      syncedAt: bigint("synced_at", { mode: "number" }).notNull(),
+    },
+    (table) => [
+      primaryKey({ columns: [table.userId, table.id] }),
+      index().on(table.userId, table.syncedAt),
+    ],
+  );
+
+/** Saved conversations. Not to be confused with `session`. */
+export const sessions = saved<Session, "sessions">("sessions");
+export const quickPhrases = saved<CustomPhrase, "quick_phrases">("quick_phrases");

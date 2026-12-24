@@ -7,6 +7,9 @@ export interface Settings {
   serverUrl: string;
   groqKey: string;
   geminiKey: string;
+  /** Signs in to the web app's account. Empty for guests. */
+  accountToken: string;
+  accountEmail: string;
   captionSize: "M" | "L" | "XL";
   captionBackground: "black" | "paper" | "clear";
   captionPosition: "bottom" | "top";
@@ -18,6 +21,8 @@ export const DEFAULT_SETTINGS: Settings = {
   serverUrl: "http://localhost:3000",
   groqKey: "",
   geminiKey: "",
+  accountToken: "",
+  accountEmail: "",
   captionSize: "L",
   captionBackground: "black",
   captionPosition: "bottom",
@@ -35,6 +40,8 @@ export interface StoredSession {
   id: string;
   /** When the capture began, in milliseconds since 1970, like the start of each segment. */
   createdAt: number;
+  /** Set at each write. Unknown in older sessions. */
+  updatedAt?: number;
   title: string;
   segments: Segment[];
   summary: LiveSummary | null;

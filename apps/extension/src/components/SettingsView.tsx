@@ -1,4 +1,4 @@
-import { formatDate } from "@blablascreen/ai-core";
+import { createClient, formatDate } from "@blablascreen/ai-core";
 import { Icon, NeoButton, NeoCard, NeoTitle } from "@blablascreen/ui";
 import { useState } from "react";
 import { exportSession } from "../export";
@@ -40,7 +40,10 @@ export function SettingsView({
       return setState("invalid");
     }
     if (serverUrl !== settings.serverUrl) await askForServer(serverUrl);
-    await updateSettings({ ...draft, serverUrl });
+    // The token must not go to another server.
+    const isOther = serverUrl !== settings.serverUrl;
+    const account = isOther ? { accountToken: "", accountEmail: "" } : {};
+    await updateSettings({ ...draft, serverUrl, ...account });
     setDraft({});
     setState("saved");
   }
@@ -102,6 +105,8 @@ export function SettingsView({
         </form>
       </NeoCard>
 
+      <AccountCard settings={settings} />
+
       <NeoCard className="p-3">
         <NeoTitle icon="book">Sessions enregistrées</NeoTitle>
         {sessions.length === 0 && <p className="mt-2 text-sm">Aucune session.</p>}
@@ -115,13 +120,82 @@ export function SettingsView({
       <NeoCard tone="marker" className="space-y-1.5 p-3">
         <NeoTitle icon="shield">Confidentialité</NeoTitle>
         <p className="text-[0.8125rem] leading-snug">
-          Vos clés et sessions restent dans ce navigateur. Le son de l'onglet et le texte passent
-          par le serveur ci-dessus vers Groq et Google Gemini, dont les offres gratuites peuvent
-          conserver ou réutiliser ces données. Prévenez les participants et évitez les sujets
-          confidentiels.
+          Vos clés restent dans ce navigateur, comme vos sessions si l'extension n'est pas reliée à
+          un compte. Le son de l'onglet et le texte passent par le serveur ci-dessus vers Groq et
+          Google Gemini, dont les offres gratuites peuvent conserver ou réutiliser ces données.
+          Prévenez les participants et évitez les sujets confidentiels.
         </p>
       </NeoCard>
     </div>
+  );
+}
+
+function AccountCard({ settings }: { settings: Settings }) {
+  const [code, setCode] = useState("");
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function link() {
+    setIsBusy(true);
+    setError("");
+    try {
+      const { token, email } = await createClient(() => settings).linkAccount(code);
+      await updateSettings({ accountToken: token, accountEmail: email });
+      setCode("");
+    } catch {
+      setError("Code refusé ou trop ancien, ou serveur injoignable. Demandez un nouveau code.");
+    }
+    setIsBusy(false);
+  }
+
+  return (
+    <NeoCard className="space-y-2.5 p-3 text-sm">
+      <NeoTitle icon="user">Compte (optionnel)</NeoTitle>
+      {settings.accountToken ? (
+        <>
+          <p className="wrap-anywhere">
+            Reliée à <strong>{settings.accountEmail}</strong>. Vos sessions terminées sont copiées
+            dans votre compte. Les supprimer ici ne les retire pas du compte.
+          </p>
+          <NeoButton
+            className="w-full"
+            onClick={() => void updateSettings({ accountToken: "", accountEmail: "" })}
+          >
+            Délier l'extension
+          </NeoButton>
+        </>
+      ) : (
+        <form
+          className="space-y-2.5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void link();
+          }}
+        >
+          <p>
+            Pour retrouver vos sessions dans l'application web, connectez-vous dans ses réglages et
+            touchez « Relier l'extension ».
+          </p>
+          <label className="block">
+            Code
+            <input
+              required
+              autoComplete="off"
+              spellCheck={false}
+              value={code}
+              onChange={(event) => setCode(event.target.value.trim())}
+              className="mt-1 block min-h-10 w-full rounded-lg border-2 border-ink bg-surface px-3 font-mono"
+            />
+          </label>
+          <p role="alert" className="font-semibold empty:hidden">
+            {error}
+          </p>
+          <NeoButton type="submit" disabled={isBusy} className="w-full">
+            Relier
+          </NeoButton>
+        </form>
+      )}
+    </NeoCard>
   );
 }
 

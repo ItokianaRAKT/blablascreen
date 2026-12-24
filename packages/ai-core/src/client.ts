@@ -1,3 +1,4 @@
+import type { Session } from "./conversation/session";
 import type { LiveSummary } from "./summary/live-summarizer";
 import type { Language } from "./types";
 
@@ -25,17 +26,25 @@ export interface ClientConfig {
   serverUrl?: string;
   groqKey: string;
   geminiKey: string;
+  /** Signs the extension in. The web app has a cookie instead. */
+  accountToken?: string;
 }
 
 /** Calls the web app's API routes. The config is read again for each request. */
 export function createClient(getConfig: () => ClientConfig) {
-  async function post<T>(path: string, body: FormData | object, signal?: AbortSignal): Promise<T> {
-    const { serverUrl = "", groqKey, geminiKey } = getConfig();
+  async function call<T>(
+    method: "GET" | "POST" | "DELETE",
+    path: string,
+    body?: FormData | object,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    const { serverUrl = "", groqKey, geminiKey, accountToken } = getConfig();
     const headers = new Headers();
     if (groqKey) headers.set("x-groq-key", groqKey);
     if (geminiKey) headers.set("x-gemini-key", geminiKey);
+    if (accountToken) headers.set("authorization", `Bearer ${accountToken}`);
     const response = await fetch(`${serverUrl}/api/${path}`, {
-      method: "POST",
+      method,
       headers,
       body: body instanceof FormData ? body : JSON.stringify(body),
       signal,
@@ -43,8 +52,16 @@ export function createClient(getConfig: () => ClientConfig) {
     if (!response.ok) throw new ApiError(response.status);
     return response.json() as Promise<T>;
   }
+  const post = <T>(path: string, body: FormData | object, signal?: AbortSignal) =>
+    call<T>("POST", path, body, signal);
 
   return {
+    call,
+    /** Adds a session to the user's account, or replaces an older version of it. */
+    uploadSession: (session: Session & { updatedAt: number }) =>
+      post<object>("user/sessions", session),
+    /** Exchanges the code shown by the web app for a token. */
+    linkAccount: (code: string) => post<{ token: string; email: string }>("user/link", { code }),
     async transcribeAudio(audio: Blob, language: Language, context: string) {
       const form = new FormData();
       form.set("audio", audio);

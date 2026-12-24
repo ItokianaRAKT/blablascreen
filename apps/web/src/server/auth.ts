@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { bearer, oneTimeToken } from "better-auth/plugins";
 import { db } from "./db";
 import * as schema from "./schema";
 
@@ -19,6 +20,14 @@ export const auth =
         socialProviders: google && { google },
         // In memory, each server instance would count on its own.
         rateLimit: { storage: "database" },
+        // Long, because the extension has to be linked again when it ends.
+        session: { expiresIn: 60 * 24 * 3600 },
+        plugins: [
+          // The extension has no cookie, so it sends its token itself.
+          bearer({ requireSignature: true }),
+          // The code that links the extension, valid for 10 minutes.
+          oneTimeToken({ expiresIn: 10, storeToken: "hashed" }),
+        ],
       })
     : undefined;
 

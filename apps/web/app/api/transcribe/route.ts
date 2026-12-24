@@ -1,7 +1,8 @@
 import { transcribe } from "@blablascreen/ai-core";
-import { answer, readLanguage, readText } from "../../../src/server/ai";
+import { answer } from "../../../src/server/ai";
+import { readLanguage, readText } from "../../../src/server/http";
 
-export { preflight as OPTIONS } from "../../../src/server/ai";
+export { preflight as OPTIONS } from "../../../src/server/http";
 
 /** Form fields: `audio` (a complete file), `language` and an optional `context`. */
 export function POST(request: Request) {
