@@ -39,7 +39,7 @@ for each organization: see its [rate limits](https://console.groq.com/docs/rate-
 | ----------- | ----------------------------------------------------------------------------------------- |
 | `/`         | Live conversation and summary, keywords turned into speech, and a drawer of quick phrases |
 | `/sessions` | Saved sessions: search, filter, read again, copy, export to `.md`                         |
-| `/settings` | Text size, speech rate, Malagasy voice, the user's own API keys, privacy notice           |
+| `/settings` | Account, text size, speech rate, Malagasy voice, the user's own API keys, privacy notice  |
 
 The microphone is muted while the app speaks, so that it never captions its own voice.
 
@@ -47,6 +47,21 @@ French captions come at once from the browser's speech recognition. On a compute
 of speech also goes to Groq, whose text replaces the live one. Phones cannot do both at the same
 time, so they keep the browser's text. Malagasy goes to Gemini in overlapping 4-second chunks.
 Silent chunks are never sent. Sessions, phrases and settings stay in the browser.
+
+## Accounts
+
+Signing in is optional, and the whole app works for guests. Accounts need a
+[Neon](https://neon.tech) PostgreSQL database, read by [Better Auth](https://better-auth.com) through
+Drizzle. They stay off until `DATABASE_URL` and `BETTER_AUTH_SECRET` are set.
+
+```sh
+# After filling in the account variables in apps/web/.env.local:
+pnpm db:migrate                                  # creates or updates the tables
+pnpm --filter @blablascreen/web db:generate      # writes a migration after a change to schema.ts
+```
+
+Users sign in with an e-mail and a password, or with Google once `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` are set. No e-mail is ever sent, so a forgotten password cannot be reset.
 
 ## Extension
 
@@ -69,8 +84,12 @@ The API routes accept any browser extension, and other websites are refused.
 
 ## Deployment
 
-The API routes have no rate limit or sign-in: add one before a public deployment, or anyone can
-spend the server's quota.
+Each AI route accepts a number of requests an hour, by user or by IP address: see
+`apps/web/src/server/rate-limit.ts`. Signed-in users and those who bring their own key get more. The
+count is kept in the database, or in the memory of each server instance without one. The address is
+the last one in `X-Forwarded-For`, so run the app behind a proxy that sets it, as Vercel does.
+
+People behind one shared address, as on many mobile networks, share the guests' limit.
 
 ## Getting started
 
