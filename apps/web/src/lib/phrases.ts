@@ -6,7 +6,6 @@ export type Category = (typeof CATEGORIES)[number];
 /** shortcut: no native speaker has reviewed the Malagasy phrases; have them checked before release. */
 export const PHRASES: Record<Category, Record<Language, string>[]> = {
   Quotidien: [
-    // The first three are offered to a user who has not added any.
     {
       fr: "Bonjour, je suis malentendant, pouvez-vous parler un peu plus lentement ?",
       mg: "Salama tompoko, tsy mandre tsara aho, mba mitenena moramora kokoa azafady.",
@@ -43,12 +42,3 @@ export const PHRASES: Record<Category, Record<Language, string>[]> = {
     { fr: "Appelez la police, s'il vous plaît.", mg: "Mba antsoy ny polisy azafady." },
   ],
 };
-
-const MAX_FAVORITES = 3;
-
-/** The three phrases offered first: the user's own, the latest first, then the ready-made ones. */
-export const topPhrases = (own: string[], language: Language): string[] =>
-  [...new Set([...own, ...PHRASES.Quotidien.map((phrase) => phrase[language])])].slice(
-    0,
-    MAX_FAVORITES,
-  );
