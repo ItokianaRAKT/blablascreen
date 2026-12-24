@@ -9,10 +9,16 @@ export class ApiError extends Error {
 }
 
 /** Says why an AI request failed, in words for the user. */
-export const explain = (error: unknown) =>
-  error instanceof ApiError && error.status === 503
-    ? "Quota gratuit atteint, ou clé absente ou refusée. Vous pouvez ajouter la vôtre dans Réglages."
-    : "Le service d'IA ne répond pas.";
+export function explain(error: unknown): string {
+  const status = error instanceof ApiError ? error.status : undefined;
+  if (status === 429) {
+    return "Trop de demandes en une heure. Réessayez plus tard, connectez-vous ou ajoutez votre clé dans Réglages.";
+  }
+  if (status === 503) {
+    return "Quota gratuit atteint, ou clé absente ou refusée. Vous pouvez ajouter la vôtre dans Réglages.";
+  }
+  return "Le service d'IA ne répond pas.";
+}
 
 export interface ClientConfig {
   /** Where the web app runs, without a final slash. Empty on the web app itself. */

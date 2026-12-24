@@ -15,7 +15,8 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate": "pnpm --filter @blablascreen/web db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
