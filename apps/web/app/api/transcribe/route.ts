@@ -5,7 +5,7 @@ export { preflight as OPTIONS } from "../../../src/server/ai";
 
 /** Form fields: `audio` (a complete file), `language` and an optional `context`. */
 export function POST(request: Request) {
-  return answer(request, async (keys) => {
+  return answer(request, "transcribe", async (keys) => {
     const form = await request.formData().catch(() => null);
     const audio = form?.get("audio");
     if (!form || !(audio instanceof File)) throw new TypeError('Expected an "audio" file');

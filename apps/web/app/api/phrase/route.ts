@@ -5,7 +5,7 @@ export { preflight as OPTIONS } from "../../../src/server/ai";
 
 /** JSON: `keywords`, `language` and an optional `context` (what was just said). */
 export function POST(request: Request) {
-  return answer(request, async (keys) => {
+  return answer(request, "phrase", async (keys) => {
     const { keywords, language, context } = await readJson(request);
     const candidates = await buildPhrases(keys, {
       keywords: readText(keywords, "keywords"),

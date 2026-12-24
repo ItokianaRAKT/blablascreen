@@ -4,6 +4,8 @@ import {
   type AiKeys,
   type Language,
 } from "@blablascreen/ai-core";
+import { readUserId } from "./auth";
+import { limit, readIp, type Limited } from "./rate-limit";
 
 const MAX_BODY_BYTES = 12_000_000;
 
@@ -50,25 +52,46 @@ export function preflight(request: Request): Response {
   return new Response(null, { status: headers ? 204 : 403, headers });
 }
 
+/** Seconds to wait before another request, if this user or address already made too many. */
+async function readWait(request: Request, what: Limited): Promise<number | undefined> {
+  // A database that is down must not stop the captions.
+  const userId = await readUserId(request).catch(() => undefined);
+  const hasOwnKey = request.headers.has("x-groq-key") || request.headers.has("x-gemini-key");
+  // Counted by address even with a key, because anyone can make up keys.
+  const who = userId ? `user:${userId}` : `ip:${readIp(request)}`;
+  return limit(what, who, Boolean(userId) || hasOwnKey);
+}
+
 /** Runs an AI task with the right keys, and turns its errors into HTTP answers. */
 export async function answer(
   request: Request,
+  what: Limited,
   task: (keys: AiKeys) => Promise<object>,
 ): Promise<Response> {
-  const response = await run(request, task);
+  const response = await run(request, what, task);
   for (const [name, value] of Object.entries(corsHeaders(request) ?? {})) {
     response.headers.set(name, value);
   }
   return response;
 }
 
-async function run(request: Request, task: (keys: AiKeys) => Promise<object>): Promise<Response> {
+async function run(
+  request: Request,
+  what: Limited,
+  task: (keys: AiKeys) => Promise<object>,
+): Promise<Response> {
   // Other sites must not spend the free quota through a visitor's browser.
   if (!corsHeaders(request) && request.headers.get("sec-fetch-site") === "cross-site") {
     return failure(403, "Cross-site requests are not allowed");
   }
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
     return failure(413, "Request is too large");
+  }
+  const wait = await readWait(request, what);
+  if (wait) {
+    const response = failure(429, "Too many requests");
+    response.headers.set("retry-after", String(wait));
+    return response;
   }
   try {
     return Response.json(await task(keysFor(request)));

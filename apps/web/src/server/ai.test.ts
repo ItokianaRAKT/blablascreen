@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.stubEnv("GROQ_API_KEYS", "server-key");
   vi.stubEnv("GEMINI_API_KEYS", "");
+  vi.stubEnv("DATABASE_URL", "");
   vi.stubGlobal("fetch", providers.mockReset());
 });
 afterEach(() => {
@@ -74,6 +75,17 @@ it("rejects bad input and other sites without calling a provider", async () => {
   ]);
   expect(statuses.map(({ status }) => status)).toEqual([400, 400, 400, 400, 403, 413]);
   expect(providers).not.toHaveBeenCalled();
+});
+
+it("limits guests, less strictly those who bring a key", async () => {
+  const { phrase } = await routes();
+  providers.mockImplementation(async () => groqSays({ candidates: ["a", "b", "c"] }));
+  for (let i = 0; i < 60; i++) expect((await phrase(post("phrase", phrases))).status).toBe(200);
+  const refused = await phrase(post("phrase", phrases));
+  expect(refused.status).toBe(429);
+  expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+  expect(providers).toHaveBeenCalledTimes(60);
+  expect((await phrase(post("phrase", phrases, { "x-groq-key": "my-key" }))).status).toBe(200);
 });
 
 it("answers browser extensions, and only them, from another origin", async () => {
