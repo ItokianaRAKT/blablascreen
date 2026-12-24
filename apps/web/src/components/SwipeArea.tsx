@@ -15,7 +15,8 @@ export function SwipeArea({ children }: { children: ReactNode }) {
   const start = useRef<{ x: number; y: number }>(null);
   return (
     <main
-      className="min-h-0 flex-1 touch-pan-y touch-pinch-zoom overflow-y-auto"
+      // "relative" keeps the sr-only texts inside: they would make the whole page scroll.
+      className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom overflow-y-auto"
       onTouchStart={({ touches, target }) => {
         const { clientX: x, clientY: y } = touches[0]!;
         const isFree =
