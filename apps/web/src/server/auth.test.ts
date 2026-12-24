@@ -52,6 +52,54 @@ it("creates an account, signs in, and signs out", async () => {
   expect(await readUserId(asSoa)).toBeUndefined();
 });
 
+it("keeps a session 30 days after its last use, and ends it for the extension at sign-out", async () => {
+  const { GET, POST } = await import("../../app/api/auth/[...all]/route");
+  const link = await import("../../app/api/user/link/route");
+  const { auth, readUserId } = await import("./auth");
+  const DAY = 24 * 3600_000;
+  const start = Date.now();
+  vi.useFakeTimers({ now: start, toFake: ["Date"] });
+
+  const cookie = cookieOf(
+    await POST(post("sign-up/email", { ...person, email: "hery@example.com" })),
+  );
+  const web = () => new Request("http://localhost:3000/", { headers: { cookie } });
+  const open = () =>
+    GET(new Request("http://localhost:3000/api/auth/get-session", { headers: { cookie } }));
+  const { token: code } = await auth!.api.generateOneTimeToken({ headers: { cookie } });
+  const linked = await link.POST(
+    new Request("http://localhost:3000/api/user/link", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+  );
+  const { token } = await linked.json();
+  const extension = () =>
+    new Request("http://localhost:3000/", { headers: { authorization: `Bearer ${token}` } });
+
+  // Less than a day: no new cookie. Then one, even if another route read the session first.
+  vi.setSystemTime(start + DAY / 2);
+  expect((await open()).headers.getSetCookie()).toEqual([]);
+  vi.setSystemTime(start + 2 * DAY);
+  expect(await readUserId(web())).toBeTruthy();
+  expect((await open()).headers.get("set-cookie")).toContain("Max-Age=2592000");
+
+  // The extension alone keeps it alive too.
+  vi.setSystemTime(start + 31 * DAY);
+  expect(await readUserId(extension())).toBeTruthy();
+  vi.setSystemTime(start + 60 * DAY);
+  expect(await readUserId(extension())).toBeTruthy();
+
+  expect((await POST(post("sign-out", {}, { cookie }))).status).toBe(200);
+  expect(await readUserId(extension())).toBeUndefined();
+
+  const other = cookieOf(await POST(post("sign-in/email", person)));
+  const later = new Request("http://localhost:3000/", { headers: { cookie: other } });
+  expect(await readUserId(later)).toBeTruthy();
+  vi.setSystemTime(start + 91 * DAY);
+  expect(await readUserId(later)).toBeUndefined();
+});
+
 it("offers no account without a secret, and Google only with its keys", async () => {
   vi.stubEnv("BETTER_AUTH_SECRET", "");
   const guest = await import("./auth");

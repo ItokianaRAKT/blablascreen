@@ -20,8 +20,8 @@ export const auth =
         socialProviders: google && { google },
         // In memory, each server instance would count on its own.
         rateLimit: { storage: "database" },
-        // Long, because the extension has to be linked again when it ends.
-        session: { expiresIn: 60 * 24 * 3600 },
+        // 30 days, renewed at most once a day. The linked extension uses the same session.
+        session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
         plugins: [
           // The extension has no cookie, so it sends its token itself.
           bearer({ requireSignature: true }),
@@ -40,5 +40,8 @@ export type SignInMethods = typeof signInMethods;
 export async function readUserId({ headers }: Request): Promise<string | undefined> {
   // Guests are the most common: no need to ask the database.
   if (!auth || !(headers.has("cookie") || headers.has("authorization"))) return undefined;
-  return (await auth.api.getSession({ headers }))?.user.id;
+  // Only the auth route can send the browser its renewed cookie: renewing here would let it expire.
+  // The extension has no cookie, so its own requests renew the session.
+  const query = { disableRefresh: !headers.has("authorization") };
+  return (await auth.api.getSession({ headers, query }))?.user.id;
 }

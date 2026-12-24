@@ -100,6 +100,16 @@ export function SidePanel() {
         )}
       </main>
 
+      {!settings.accountToken && !isSettingsOpen && !capture && session && (
+        <div className="flex shrink-0 items-center gap-2.5 border-t-2 border-ink bg-surface px-3.5 py-2.5 text-sm">
+          <Icon name="lock" />
+          <p className="min-w-0 flex-1 leading-snug">Enregistre tes sessions dans ton compte</p>
+          <NeoButton onClick={() => setIsSettingsOpen(true)} className="text-sm">
+            Relier l'extension
+          </NeoButton>
+        </div>
+      )}
+
       <footer className="flex shrink-0 gap-2.5 border-t-2 border-ink px-3.5 pt-3 pb-3.5">
         {isVideo && isChoosing ? (
           <>
