@@ -9,6 +9,8 @@ export interface Settings {
   speechRate: number;
   groqKey: string;
   geminiKey: string;
+  /** Chose to use the app without an account, so the welcome screen stays away. */
+  isGuest: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -17,6 +19,7 @@ const DEFAULTS: Settings = {
   speechRate: 1,
   groqKey: "",
   geminiKey: "",
+  isGuest: false,
 };
 
 let settings: Settings | undefined;

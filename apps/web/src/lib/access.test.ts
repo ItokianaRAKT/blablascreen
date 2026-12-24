@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { readAccess } from "./access";
+import { readAccess, readEntry } from "./access";
 import { readAccount } from "./account";
 
 vi.mock("./account", () => ({ readAccount: vi.fn() }));
@@ -22,4 +22,13 @@ it("lets signed-in users in while offline, but not after the end of their sessio
   expect(readAccess(guest, true)).toBe(false);
   expect(readAccess(pending, false)).toBe(false);
   expect(readAccess(offline, false)).toBe(false);
+});
+
+it("welcomes those who are not signed in, until they choose to be guests", () => {
+  const visitor = { canSave: false, isGuest: false, hasConversation: false };
+  expect(readEntry({ ...visitor, canSave: undefined })).toBe("loading");
+  expect(readEntry(visitor)).toBe("welcome");
+  expect(readEntry({ ...visitor, canSave: true })).toBe("app");
+  expect(readEntry({ ...visitor, isGuest: true })).toBe("app");
+  expect(readEntry({ ...visitor, hasConversation: true })).toBe("app");
 });

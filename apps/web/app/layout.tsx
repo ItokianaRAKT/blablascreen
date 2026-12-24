@@ -6,6 +6,7 @@ import { CloudSync } from "../src/components/CloudSync";
 import { LiveProvider } from "../src/components/live/LiveProvider";
 import { ServiceWorker } from "../src/components/ServiceWorker";
 import { SwipeArea } from "../src/components/SwipeArea";
+import { Welcome } from "../src/components/Welcome";
 import { APPLY_TEXT_SIZE } from "../src/lib/text-size-script";
 import { signInMethods } from "../src/server/auth";
 import "./globals.css";
@@ -43,8 +44,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ServiceWorker />
         <LiveProvider hasAccounts={signInMethods.password}>
           <div className="group/app mx-auto flex h-dvh max-w-md flex-col overflow-hidden border-ink sm:border-x-2">
-            <AppHeader />
-            <SwipeArea>{children}</SwipeArea>
+            <Welcome>
+              <AppHeader />
+              <SwipeArea>{children}</SwipeArea>
+            </Welcome>
           </div>
         </LiveProvider>
       </body>
