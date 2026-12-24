@@ -78,7 +78,8 @@ Users sign in with an e-mail and a password, or with Google once `GOOGLE_CLIENT_
 For signed-in users, `/api/user/sessions` and `/api/user/phrases` keep a copy of what IndexedDB
 holds. The app always reads IndexedDB, and syncs when it opens, after each change and when the
 network comes back. The latest change to an item wins, and a deletion always does. Signing out erases
-from the browser what the account has.
+from the browser what the account has. "Supprimer mon compte" in the settings erases the user and all
+their data from the database, through `DELETE /api/user/account`.
 
 To link the extension, "Relier l'extension" in the web app's settings gives a code to paste in the
 extension's settings. It uses the web app's session, so signing out there unlinks it.
