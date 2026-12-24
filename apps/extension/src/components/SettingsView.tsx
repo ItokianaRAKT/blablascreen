@@ -108,7 +108,7 @@ export function SettingsView({
       <AccountCard settings={settings} />
 
       <NeoCard className="p-3">
-        <NeoTitle icon="book">Sessions enregistrées</NeoTitle>
+        <NeoTitle icon="book">Sessions de ce navigateur</NeoTitle>
         {sessions.length === 0 && <p className="mt-2 text-sm">Aucune session.</p>}
         <ul className="divide-y-2 divide-ink/15">
           {sessions.map((session) => (
@@ -173,8 +173,8 @@ function AccountCard({ settings }: { settings: Settings }) {
           }}
         >
           <p>
-            Pour retrouver vos sessions dans l'application web, connectez-vous dans ses réglages et
-            touchez « Relier l'extension ».
+            La capture fonctionne sans compte. Pour enregistrer vos sessions dans votre compte,
+            connectez-vous dans les réglages de l'application web et touchez « Relier l'extension ».
           </p>
           <label className="block">
             Code
