@@ -46,8 +46,7 @@ The microphone is muted while the app speaks, so that it never captions its own 
 French captions come at once from the browser's speech recognition. On a computer, each 25 seconds
 of speech also goes to Groq, whose text replaces the live one. Phones cannot do both at the same
 time, so they keep the browser's text. Malagasy goes to Gemini in overlapping 4-second chunks.
-Silent chunks are never sent. Settings and keys stay in the browser, and so do the sessions and
-phrases of guests.
+Silent chunks are never sent. Settings and keys stay in the browser.
 
 ## Offline
 
@@ -62,7 +61,10 @@ tells who is signed in.
 
 ## Accounts
 
-Signing in is optional, and the whole app works for guests. Accounts need a
+Guests can use captions, summaries, rephrasing, speech and the built-in quick phrases. Saving sessions
+and adding phrases need an account, except on a server without accounts, where both stay in the
+browser. What a guest saved with an earlier version shows again, and goes to the account, after
+signing in. Accounts need a
 [Neon](https://neon.tech) PostgreSQL database, read by [Better Auth](https://better-auth.com) through
 Drizzle. They stay off until `DATABASE_URL` and `BETTER_AUTH_SECRET` are set.
 
@@ -81,8 +83,12 @@ network comes back. The latest change to an item wins, and a deletion always doe
 from the browser what the account has. "Supprimer mon compte" in the settings erases the user and all
 their data from the database, through `DELETE /api/user/account`.
 
+A session lasts 30 days after its last use, and is renewed at most once a day. Offline, signed-in users
+keep their sessions and phrases.
+
 To link the extension, "Relier l'extension" in the web app's settings gives a code to paste in the
-extension's settings. It uses the web app's session, so signing out there unlinks it.
+extension's settings. It uses the web app's session, so it lasts as long, and
+signing out there unlinks it.
 
 ## Extension
 
