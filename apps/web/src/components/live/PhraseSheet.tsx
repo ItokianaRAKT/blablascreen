@@ -4,6 +4,7 @@ import { Icon, NeoButton, NeoChip, typeset } from "@blablascreen/ui";
 import { useRef, useState } from "react";
 import { CATEGORIES, PHRASES, type Category } from "../../lib/phrases";
 import { deletePhrase, savePhrase, type CustomPhrase } from "../../lib/storage";
+import { SignInPrompt } from "../SignInPrompt";
 import { useLive } from "./LiveProvider";
 
 const CLOSING_SWIPE_PX = 50;
@@ -17,7 +18,7 @@ export function PhraseSheet({
   onChange: (phrases: CustomPhrase[]) => void;
   onClose: () => void;
 }) {
-  const { language, speech, say } = useLive();
+  const { language, speech, say, canSave } = useLive();
   const [category, setCategory] = useState<Category>("Quotidien");
   const [isAdding, setIsAdding] = useState(false);
   const [text, setText] = useState("");
@@ -57,7 +58,7 @@ export function PhraseSheet({
 
   const phrases: { text: string; own?: CustomPhrase }[] = [
     ...custom
-      .filter((phrase) => phrase.category === category && phrase.language === language)
+      .filter((phrase) => canSave && phrase.category === category && phrase.language === language)
       .map((own) => ({ text: own.text, own })),
     ...PHRASES[category].map((phrase) => ({ text: phrase[language] })),
   ];
@@ -142,7 +143,13 @@ export function PhraseSheet({
             );
           })}
         </ul>
-        {isAdding ? (
+        {!canSave ? (
+          canSave === false && (
+            <SignInPrompt next="/">
+              Connecte-toi pour ajouter et sauvegarder tes propres phrases fétiches
+            </SignInPrompt>
+          )
+        ) : isAdding ? (
           <form
             className="flex gap-2"
             onSubmit={(event) => {
