@@ -151,11 +151,12 @@ export function SpeechDock() {
             <Icon name="bolt" className="size-6" />
           </NeoButton>
         </div>
-        <div className="grid grid-cols-[2fr_3fr] gap-2.5">
+        {/* Wraps when large text leaves no room for both. */}
+        <div className="flex flex-wrap gap-2.5">
           <NeoButton
             disabled={isEmpty || isRephrasing || speech.state !== "idle"}
             onClick={() => void rephrase()}
-            className="min-h-12"
+            className="min-h-12 flex-2"
           >
             <Icon name="sparkles" />
             Reformuler
@@ -164,7 +165,7 @@ export function SpeechDock() {
             type="submit"
             tone="crimson"
             disabled={speech.state === "idle" && isEmpty}
-            className="min-h-12"
+            className="min-h-12 flex-3"
           >
             <Icon name={speech.state === "idle" ? "volume" : "stop"} />
             {SPEAK_LABELS[speech.state]}
