@@ -8,10 +8,13 @@ const database = vi.hoisted(() => {
 });
 vi.mock("./db", async () => ({ db: await database }));
 
+import { count } from "drizzle-orm";
+import * as accountRoute from "../../app/api/user/account/route";
 import * as authRoute from "../../app/api/auth/[...all]/route";
 import * as linkRoute from "../../app/api/user/link/route";
 import * as phrasesRoute from "../../app/api/user/phrases/route";
 import * as sessionsRoute from "../../app/api/user/sessions/route";
+import * as tables from "./schema";
 
 const BASE = "http://localhost:3000/api";
 const request = (method: string, path: string, headers: HeadersInit, body?: object) =>
@@ -152,4 +155,41 @@ it("links the extension with a code that works once", async () => {
     ),
   );
   expect(await add(asExtension, { ...session("late"), updatedAt: 1 })).toBe(401);
+});
+
+it("erases an account with all its data, and nothing of the others", async () => {
+  const remove = (headers: HeadersInit) =>
+    accountRoute.DELETE(request("DELETE", "user/account", headers));
+  const { user, session: signIn, account, verification, usage, sessions, quickPhrases } = tables;
+  const erased = { user, signIn, account, verification, usage, sessions, quickPhrases };
+  const countRows = async () => {
+    const db = await database;
+    const counts: Record<string, number> = {};
+    for (const [name, table] of Object.entries(erased)) {
+      counts[name] = (await db.select({ rows: count() }).from(table))[0]!.rows;
+    }
+    return counts;
+  };
+
+  await add(hery, { ...session("kept"), updatedAt: 1 });
+  const before = await countRows();
+  const noro = await signUp("noro");
+  await add(noro, { ...session("gone"), updatedAt: 1 });
+  const phrase = { id: "p", createdAt: 1, language: "fr", category: "Travail", text: "Oui" };
+  await phrasesRoute.POST(request("POST", "user/phrases", noro, { ...phrase, updatedAt: 1 }));
+  await authRoute.GET(request("GET", "auth/one-time-token/generate", noro));
+  // Every table has something of this user, or the test would prove nothing.
+  const during = await countRows();
+  for (const name of Object.keys(erased)) expect(during[name], name).toBeGreaterThan(before[name]!);
+
+  expect((await remove({})).status).toBe(401);
+  expect((await remove({ ...noro, "sec-fetch-site": "cross-site" })).status).toBe(403);
+  expect(await countRows()).toEqual(during);
+
+  expect((await remove(noro)).status).toBe(200);
+  expect(await countRows()).toEqual(before);
+  expect((await remove(noro)).status).toBe(401);
+  expect(await add(noro, { ...session("late"), updatedAt: 1 })).toBe(401);
+  // The same address can start again, with nothing in it.
+  expect(await list(await signUp("noro"))).toMatchObject({ items: [], deleted: [] });
 });

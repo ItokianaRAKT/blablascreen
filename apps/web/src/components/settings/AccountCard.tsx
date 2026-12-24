@@ -3,6 +3,7 @@
 import { Icon, NeoButton, NeoCard, NeoTitle } from "@blablascreen/ui";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ComponentProps } from "react";
+import { call } from "../../lib/api";
 import { authClient } from "../../lib/auth-client";
 import { forgetAccount, startSync, sync } from "../../lib/sync";
 import type { SignInMethods } from "../../server/auth";
@@ -75,6 +76,26 @@ function Profile({ id, name, email }: { id: string; name: string; email: string 
     setIsBusy(false);
   }
 
+  async function deleteAccount() {
+    const isSure = confirm(
+      "Supprimer définitivement votre compte ? Vos sessions et phrases seront effacées du serveur et de ce navigateur. Exportez d'abord celles que vous voulez garder.",
+    );
+    if (!isSure) return;
+    setIsBusy(true);
+    setError("");
+    // First, because a sync still running could write here what was just erased.
+    await sync();
+    try {
+      await call("DELETE", "user/account");
+      await forgetAccount(id);
+      // Only to forget the cookie, and show that nobody is signed in.
+      await authClient.signOut();
+    } catch {
+      setError("La suppression a échoué. Vérifiez votre connexion à Internet et réessayez.");
+    }
+    setIsBusy(false);
+  }
+
   async function showCode() {
     setError("");
     const { data, error } = await authClient.oneTimeToken.generate();
@@ -129,6 +150,14 @@ function Profile({ id, name, email }: { id: string; name: string; email: string 
         Se déconnecter retire vos données de ce navigateur et délie l'extension. Elles restent dans
         votre compte.
       </p>
+      <NeoButton
+        disabled={isBusy}
+        onClick={() => void deleteAccount()}
+        className="w-full py-2 text-[0.9375rem]"
+      >
+        <Icon name="trash" className="size-5 text-crimson" />
+        Supprimer mon compte et mes données cloud
+      </NeoButton>
     </>
   );
 }
