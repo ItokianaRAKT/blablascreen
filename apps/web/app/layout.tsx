@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AppHeader } from "../src/components/AppHeader";
 import { CloudSync } from "../src/components/CloudSync";
 import { LiveProvider } from "../src/components/live/LiveProvider";
+import { ServiceWorker } from "../src/components/ServiceWorker";
 import { SwipeArea } from "../src/components/SwipeArea";
 import { APPLY_TEXT_SIZE } from "../src/lib/text-size-script";
 import "./globals.css";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <CloudSync />
+        <ServiceWorker />
         <LiveProvider>
           <div className="group/app mx-auto flex h-dvh max-w-md flex-col overflow-hidden border-ink sm:border-x-2">
             <AppHeader />

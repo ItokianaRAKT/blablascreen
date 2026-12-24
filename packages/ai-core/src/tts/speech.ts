@@ -9,6 +9,12 @@ export function speakFrench(text: string, rate = 1, onStart?: () => void): Promi
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "fr-FR";
     utterance.rate = rate;
+    // Offline, Chrome could still pick a voice that speaks from its server.
+    if (navigator.onLine === false) {
+      const voices = window.speechSynthesis.getVoices();
+      utterance.voice =
+        voices.find(({ localService, lang }) => localService && lang.startsWith("fr")) ?? null;
+    }
     utterance.onstart = () => onStart?.();
     spoken = utterance;
     utterance.onend = () => resolve();

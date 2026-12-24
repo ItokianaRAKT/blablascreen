@@ -2,7 +2,7 @@
 
 import { Icon, NeoButton } from "@blablascreen/ui";
 import { useEffect, useState } from "react";
-import { cacheVoice, isVoiceCached } from "../../lib/speech";
+import { isVoiceCached, loadVoice } from "../../lib/speech";
 
 const LABELS = { missing: "Télécharger", loading: "Téléchargement…", failed: "Réessayer" };
 
@@ -18,7 +18,7 @@ export function MalagasyVoice() {
 
   function download() {
     setState("loading");
-    cacheVoice().then(
+    loadVoice().then(
       () => setState("cached"),
       () => setState("failed"),
     );

@@ -49,6 +49,17 @@ time, so they keep the browser's text. Malagasy goes to Gemini in overlapping 4-
 Silent chunks are never sent. Settings and keys stay in the browser, and so do the sessions and
 phrases of guests.
 
+## Offline
+
+After one visit, the web app opens without a network: `apps/web/public/sw.js` keeps the three pages
+and their files. Pages come from the network first, and build files from the cache first. Sessions and
+phrases are in IndexedDB, French is spoken by a voice of the device if it has one, and Malagasy once
+its voice is downloaded in `/settings`. Captions of Malagasy, summaries and rephrasing need the network.
+
+The service worker only runs in production: try it with `pnpm build` and then
+`pnpm --filter @blablascreen/web start`. The answers of `/api` are never cached, except the one that
+tells who is signed in.
+
 ## Accounts
 
 Signing in is optional, and the whole app works for guests. Accounts need a
