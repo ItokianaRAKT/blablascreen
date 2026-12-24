@@ -3,7 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatDate, type Session, titleOf } from "@blablascreen/ai-core";
-import { deleteSession, listSessions } from "../../lib/storage";
+import { deleteSession, listSessions, onSaved } from "../../lib/storage";
+import { sync } from "../../lib/sync";
 import { SessionDetail } from "./SessionDetail";
 import { SessionList } from "./SessionList";
 
@@ -15,9 +16,13 @@ export function SessionsScreen() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    listSessions().then(setSessions, () =>
-      setError("Impossible de lire les sessions enregistrées."),
-    );
+    const load = () =>
+      listSessions().then(setSessions, () =>
+        setError("Impossible de lire les sessions enregistrées."),
+      );
+    void load();
+    void sync();
+    return onSaved((source) => source === "sync" && void load());
   }, []);
 
   async function remove(session: Session) {

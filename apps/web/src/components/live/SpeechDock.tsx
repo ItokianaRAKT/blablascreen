@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { suggestPhrases } from "../../lib/api";
 import { explain } from "@blablascreen/ai-core";
 import { ClearButton, Icon, NeoButton } from "@blablascreen/ui";
-import { listPhrases, type CustomPhrase } from "../../lib/storage";
+import { listPhrases, onSaved, type CustomPhrase } from "../../lib/storage";
 import { useLive } from "./LiveProvider";
 import { PhraseSheet } from "./PhraseSheet";
 
@@ -34,7 +34,10 @@ export function SpeechDock() {
   }
 
   useEffect(() => {
-    listPhrases().then(setCustom, () => setStatus("Impossible de lire vos phrases."));
+    const load = () =>
+      listPhrases().then(setCustom, () => setStatus("Impossible de lire vos phrases."));
+    void load();
+    return onSaved((source) => source === "sync" && void load());
   }, []);
 
   // An answer in the other language, or for a closed page, is no longer needed.

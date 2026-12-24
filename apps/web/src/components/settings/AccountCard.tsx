@@ -2,8 +2,9 @@
 
 import { Icon, NeoButton, NeoCard, NeoTitle } from "@blablascreen/ui";
 import { useSearchParams } from "next/navigation";
-import { useState, type ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { authClient } from "../../lib/auth-client";
+import { forgetAccount, startSync, sync } from "../../lib/sync";
 import type { SignInMethods } from "../../server/auth";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -41,21 +42,44 @@ export function AccountCard({ methods }: { methods: SignInMethods }) {
 
 function Account({ hasGoogle }: { hasGoogle: boolean }) {
   const { data, isPending } = authClient.useSession();
-  if (data) return <Profile {...data.user} />;
+  if (data) return <Profile key={data.user.id} {...data.user} />;
   // Not while it loads, or the form would flash before a signed-in user.
   if (isPending) return <p className="text-sm text-muted">Chargement…</p>;
   return <SignIn hasGoogle={hasGoogle} />;
 }
 
-function Profile({ name, email }: { name: string; email: string }) {
+const SYNC_LABELS = {
+  busy: "Synchronisation…",
+  done: "Sessions et phrases synchronisées.",
+  failed: "Synchronisation impossible pour le moment. Rien n'est perdu : elle reprendra plus tard.",
+};
+
+function Profile({ id, name, email }: { id: string; name: string; email: string }) {
+  const [state, setState] = useState<keyof typeof SYNC_LABELS>("busy");
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+  const [code, setCode] = useState("");
+
+  useEffect(() => {
+    void startSync(id).then((isDone) => setState(isDone ? "done" : "failed"));
+  }, [id]);
 
   async function signOut() {
     setIsBusy(true);
+    setError("");
+    // First, because what is not in the account stays here.
+    await sync();
     const { error } = await authClient.signOut();
-    setIsBusy(false);
     if (error) setError("La déconnexion a échoué. Vérifiez votre connexion à Internet.");
+    else await forgetAccount(id);
+    setIsBusy(false);
+  }
+
+  async function showCode() {
+    setError("");
+    const { data, error } = await authClient.oneTimeToken.generate();
+    if (error) setError("Le code n'a pas pu être créé. Réessayez.");
+    else setCode(data.token);
   }
 
   return (
@@ -68,12 +92,42 @@ function Profile({ name, email }: { name: string; email: string }) {
           <strong className="block text-[0.9375rem]">{name}</strong>
           {email}
         </p>
-        <NeoButton disabled={isBusy} onClick={() => void signOut()} className="text-[0.9375rem]">
+      </div>
+      <p role="status" className="text-sm">
+        {SYNC_LABELS[state]}
+      </p>
+      {code && (
+        <div className="text-sm">
+          <label htmlFor="link-code">
+            Collez ce code dans les réglages de l'extension. Il sert une fois, pendant 10 minutes.
+          </label>
+          <input
+            id="link-code"
+            readOnly
+            value={code}
+            onFocus={({ currentTarget }) => currentTarget.select()}
+            className="mt-1 block min-h-11 w-full rounded-xl border-2 border-ink bg-paper px-3 font-mono"
+          />
+        </div>
+      )}
+      <p role="alert" className="text-sm font-semibold empty:hidden">
+        {error}
+      </p>
+      <div className="flex flex-wrap gap-2.5 text-[0.9375rem]">
+        <NeoButton onClick={() => void showCode()} className="flex-1 whitespace-nowrap">
+          Relier l'extension
+        </NeoButton>
+        <NeoButton
+          disabled={isBusy}
+          onClick={() => void signOut()}
+          className="flex-1 whitespace-nowrap"
+        >
           Se déconnecter
         </NeoButton>
       </div>
-      <p role="alert" className="text-sm font-semibold empty:hidden">
-        {error}
+      <p className="text-[0.8125rem] text-muted">
+        Se déconnecter retire vos données de ce navigateur et délie l'extension. Elles restent dans
+        votre compte.
       </p>
     </>
   );
@@ -114,8 +168,8 @@ function SignIn({ hasGoogle }: { hasGoogle: boolean }) {
   return (
     <>
       <p className="text-sm">
-        Vous êtes en mode invité : tout fonctionne sans compte. Un compte permet plus de demandes à
-        l'IA.
+        Vous êtes en mode invité : tout fonctionne sans compte. Un compte garde vos sessions et
+        phrases sur tous vos appareils, et permet plus de demandes à l'IA.
       </p>
       <form
         className="space-y-3 text-[0.9375rem]"
