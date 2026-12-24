@@ -8,15 +8,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm -r --parallel dev",
-    "dev:web": "pnpm --filter @blablascreen/web dev",
+    "dev": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000 pnpm -r --parallel dev",
+    "dev:web": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000 pnpm --filter @blablascreen/web dev",
     "dev:ext": "pnpm --filter @blablascreen/extension dev",
-    "build": "pnpm -r build",
+    "build": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000 pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "db:migrate": "pnpm --filter @blablascreen/web db:migrate"
+    "db:migrate": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000 pnpm --filter @blablascreen/web db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
