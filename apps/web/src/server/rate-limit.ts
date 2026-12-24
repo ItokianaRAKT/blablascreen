@@ -10,6 +10,8 @@ const LIMITS = {
   transcribe: { guest: 600, trusted: 3_000 },
   summarize: { guest: 60, trusted: 300 },
   phrase: { guest: 60, trusted: 300 },
+  // Only signed-in users can sync: guests come here to link the extension.
+  sync: { guest: 60, trusted: 3_000 },
 };
 
 export type Limited = keyof typeof LIMITS;
