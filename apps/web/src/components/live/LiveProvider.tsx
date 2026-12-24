@@ -25,8 +25,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { readAccess } from "../../lib/access";
 import { summarize } from "../../lib/api";
+import { authClient } from "../../lib/auth-client";
 import { startCaptions } from "../../lib/captions";
+import { hold, isHeld, release } from "../../lib/held";
 import { useSettings } from "../../lib/settings";
 import { useSpeech } from "../../lib/speech";
 import { keepStorage, saveSession } from "../../lib/storage";
@@ -39,7 +42,13 @@ const CONTEXT_LENGTH = 400;
 
 type SaveState = "unsaved" | "saving" | "saved" | "failed";
 
-function useLiveSession() {
+function useLiveSession(hasAccounts: boolean) {
+  const { data, error, isPending } = authClient.useSession();
+  const [isSignedIn, setIsSignedIn] = useState<boolean>();
+  useEffect(
+    () => setIsSignedIn((previous) => readAccess({ data, error, isPending }, previous)),
+    [data, error, isPending],
+  );
   const { language } = useSettings();
   const [mute] = useState(() => new MuteSwitch());
   const speech = useSpeech(mute);
@@ -69,6 +78,11 @@ function useLiveSession() {
   const transcript = useMemo(() => toText(segments), [segments]);
 
   useEffect(() => void keepStorage(), []);
+
+  useEffect(() => {
+    const held = release();
+    if (held.length > 0) change(held);
+  }, [change]);
 
   useEffect(() => setSaveState("unsaved"), [transcript]);
 
@@ -138,7 +152,7 @@ function useLiveSession() {
 
   useEffect(() => {
     if (!transcript || saveState === "saved") return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const warn = (event: BeforeUnloadEvent) => void (isHeld() || event.preventDefault());
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [transcript, saveState]);
@@ -205,6 +219,10 @@ function useLiveSession() {
   }
 
   return {
+    /** Undefined until known. Everyone can where the server has no accounts to sign in to. */
+    canSave: !hasAccounts || isSignedIn,
+    /** Keeps an unsaved conversation while the user signs in on another site. */
+    holdConversation: () => saveState !== "saved" && hold(latest.current),
     language,
     speech,
     say,
@@ -229,8 +247,14 @@ function useLiveSession() {
 const LiveContext = createContext<ReturnType<typeof useLiveSession> | null>(null);
 
 /** Lives in the layout, so that captions go on while the user opens another page. */
-export function LiveProvider({ children }: { children: ReactNode }) {
-  return <LiveContext value={useLiveSession()}>{children}</LiveContext>;
+export function LiveProvider({
+  hasAccounts,
+  children,
+}: {
+  hasAccounts: boolean;
+  children: ReactNode;
+}) {
+  return <LiveContext value={useLiveSession(hasAccounts)}>{children}</LiveContext>;
 }
 
 export function useLive() {
