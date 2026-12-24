@@ -5,11 +5,26 @@ import { useEffect, useState } from "react";
 import { formatDate, type Session, titleOf } from "@blablascreen/ai-core";
 import { deleteSession, listSessions, onSaved } from "../../lib/storage";
 import { sync } from "../../lib/sync";
+import { useLive } from "../live/LiveProvider";
+import { SignInPrompt } from "../SignInPrompt";
 import { SessionDetail } from "./SessionDetail";
 import { SessionList } from "./SessionList";
 
-/** The list, or the session named in the address, so that the "back" gesture works. */
 export function SessionsScreen() {
+  const { canSave } = useLive();
+  if (canSave) return <SavedSessions />;
+  if (canSave === undefined) return <p className="p-4 text-muted">Chargement…</p>;
+  return (
+    <div className="p-4">
+      <SignInPrompt next="/sessions">
+        Connecte-toi pour enregistrer et retrouver tes sessions
+      </SignInPrompt>
+    </div>
+  );
+}
+
+/** The list, or the session named in the address, so that the "back" gesture works. */
+function SavedSessions() {
   const id = useSearchParams().get("id");
   const router = useRouter();
   const [sessions, setSessions] = useState<Session[]>();
