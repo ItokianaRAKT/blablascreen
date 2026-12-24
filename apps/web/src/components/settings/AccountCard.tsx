@@ -1,12 +1,15 @@
 "use client";
 
 import { Icon, NeoButton, NeoCard, NeoTitle } from "@blablascreen/ui";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ComponentProps } from "react";
 import { call } from "../../lib/api";
 import { authClient } from "../../lib/auth-client";
+import { release } from "../../lib/held";
 import { forgetAccount, startSync, sync } from "../../lib/sync";
+import { readNext } from "../../lib/tabs";
 import type { SignInMethods } from "../../server/auth";
+import { useLive } from "../live/LiveProvider";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -25,7 +28,7 @@ function explainAuth({ code, status }: { code?: string; status?: number }) {
   return ERRORS[code ?? ""] ?? "La connexion a échoué. Réessayez.";
 }
 
-/** Signing in is optional: the whole app works without it. */
+/** Signing in is optional: only saving needs it. */
 export function AccountCard({ methods }: { methods: SignInMethods }) {
   return (
     <NeoCard className="space-y-3 p-3.5">
@@ -60,6 +63,13 @@ function Profile({ id, name, email }: { id: string; name: string; email: string 
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [code, setCode] = useState("");
+  const router = useRouter();
+  const next = readNext(useSearchParams());
+
+  // The user came here only to sign in.
+  useEffect(() => {
+    if (next) router.replace(next);
+  }, [next, router]);
 
   useEffect(() => {
     void startSync(id).then((isDone) => setState(isDone ? "done" : "failed"));
@@ -164,7 +174,10 @@ function Profile({ id, name, email }: { id: string; name: string; email: string 
 
 function SignIn({ hasGoogle }: { hasGoogle: boolean }) {
   // Google sends the user back here with a code when it did not work.
-  const failedCode = useSearchParams().get("error");
+  const params = useSearchParams();
+  const failedCode = params.get("error");
+  const next = readNext(params);
+  const { holdConversation } = useLive();
   const [error, setError] = useState(failedCode ? explainAuth({ code: failedCode }) : "");
   const [isNew, setIsNew] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -185,20 +198,25 @@ function SignIn({ hasGoogle }: { hasGoogle: boolean }) {
 
   async function signInWithGoogle() {
     setIsBusy(true);
+    holdConversation();
     const { error } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/settings",
-      errorCallbackURL: "/settings",
+      callbackURL: next ?? "/settings",
+      errorCallbackURL: next ? `/settings?next=${next}` : "/settings",
     });
     setIsBusy(false);
-    if (error) setError(explainAuth(error));
+    if (!error) return;
+    // Still on this page, which has the conversation.
+    release();
+    setError(explainAuth(error));
   }
 
   return (
     <>
       <p className="text-sm">
-        Vous êtes en mode invité : tout fonctionne sans compte. Un compte garde vos sessions et
-        phrases sur tous vos appareils, et permet plus de demandes à l'IA.
+        Vous êtes en mode invité : sous-titres, résumé et phrases rapides fonctionnent sans compte.
+        Un compte enregistre vos sessions et vos propres phrases sur tous vos appareils, et permet
+        plus de demandes à l'IA.
       </p>
       <form
         className="space-y-3 text-[0.9375rem]"

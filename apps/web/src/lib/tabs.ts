@@ -4,6 +4,10 @@ export const TABS = [
   { href: "/settings", label: "Réglages" },
 ] as const;
 
+/** Where to go back after signing in. Undefined for an address that is not one of our tabs. */
+export const readNext = (params: URLSearchParams) =>
+  TABS.find(({ href }) => href === params.get("next"))?.href;
+
 const MIN_SWIPE_PX = 60;
 
 /** The tab a finger's move leads to, if it is a clear horizontal swipe. */
