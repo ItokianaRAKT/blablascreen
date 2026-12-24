@@ -61,7 +61,8 @@ tells who is signed in.
 
 ## Accounts
 
-Guests can use captions, summaries, rephrasing, speech and the built-in quick phrases. Saving sessions
+New visitors choose on a welcome screen to sign in, create an account or go on without one; the
+browser remembers that last choice. Guests can use captions, summaries, rephrasing, speech and the built-in quick phrases. Saving sessions
 and adding phrases need an account, except on a server without accounts, where both stay in the
 browser. What a guest saved with an earlier version shows again, and goes to the account, after
 signing in. Accounts need a

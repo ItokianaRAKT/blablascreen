@@ -179,7 +179,7 @@ function SignIn({ hasGoogle }: { hasGoogle: boolean }) {
   const next = readNext(params);
   const { holdConversation } = useLive();
   const [error, setError] = useState(failedCode ? explainAuth({ code: failedCode }) : "");
-  const [isNew, setIsNew] = useState(false);
+  const [isNew, setIsNew] = useState(params.has("new"));
   const [isBusy, setIsBusy] = useState(false);
 
   async function submit(form: FormData) {
